@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication.Cookies;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using MANAGERMENT_STUDENT_SIMS.Data;
 using MANAGERMENT_STUDENT_SIMS.Contexts;
@@ -213,6 +213,20 @@ builder.Services.AddSingleton<MANAGERMENT_STUDENT_SIMS.Data.DemoAccountSeeder>()
 
 var app = builder.Build();
 
+// Behind a proxy such as GitHub Codespaces the public https address comes in X-Forwarded-* headers;
+// Google sign-in needs it to build the right redirect address.
+if (app.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+{
+    var forwarded = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+            | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
+            | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedHost
+    };
+    forwarded.KnownIPNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwarded);
+}
 if (jwtKeyGenerated)
     app.Logger.LogWarning("Jwt:Key is not configured; API tokens use a temporary key and stop working after a restart. " +
         "Set it with: dotnet user-secrets set \"Jwt:Key\" \"<at least 32 random characters>\"");

@@ -20,5 +20,8 @@ These accounts and all data are samples that live only inside the codespace.
 
 - The web runs only while the codespace is running. A codespace stops after about 30 minutes without use;
   open it again from **Code → Codespaces** and SIMS starts by itself.
-- Google sign-in and e-mail are turned off here, because their keys are not stored in the repository.
+- E-mail is turned off here. Google sign-in works after you add two **Codespaces secrets**
+  (GitHub → Settings → Secrets and variables → Codespaces): `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`,
+  and add `https://<codespace-name>-7100.app.github.dev/signin-google` to the Authorized redirect URIs in Google Cloud.
+  A Google account can sign in only when its e-mail belongs to a SIMS account.
 - If the page does not open, run `bash .devcontainer/start.sh` in the terminal and read `tail -f /tmp/sims.log`.

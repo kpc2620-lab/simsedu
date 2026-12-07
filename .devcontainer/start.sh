@@ -9,7 +9,11 @@ export Database__CreateIfMissing=true          # create SimsDb in the private SQ
 export DemoAccounts__Enabled=true              # create demo logins when the database has no accounts yet
 export Jwt__Key="$(head -c 48 /dev/urandom | base64)"
 export BankTransfer__QrImage="/images/demo-qr.png"  # sample QR, not a real bank account
-export Smtp__Host="" Authentication__Google__ClientId="" Authentication__Google__ClientSecret=""
+export ForwardedHeaders__Enabled=true          # read the public https address from the Codespaces proxy
+export Smtp__Host=""
+# Google sign-in: add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET as Codespaces secrets (never in this repository).
+export Authentication__Google__ClientId="${GOOGLE_CLIENT_ID:-}"
+export Authentication__Google__ClientSecret="${GOOGLE_CLIENT_SECRET:-}"
 
 echo "Waiting for SQL Server..."
 for _ in $(seq 1 90); do
