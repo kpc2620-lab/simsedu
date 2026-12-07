@@ -1,0 +1,76 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Areas.Admin.Controllers.SchedulesController.AdminScheduleViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Weekly Timetable";
+    ViewData["PageTitle"] = "Weekly Timetable";
+    ViewData["PageSubtitle"] = "Manage class and teaching schedules";
+    var days = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+    var times = new[] { "07:00–07:50", "07:55–08:45", "08:50–09:40", "09:50–10:40", "10:45–11:35", "11:40–12:30", "13:00–13:50", "13:55–14:45", "14:50–15:40", "15:50–16:40", "16:45–17:35", "17:40–18:30" };
+    var selectedLabel = Model.Kind switch { "class" => "Class", "student" => "Student", "faculty" => "Lecturer", _ => "All classes" };
+}
+<link rel="stylesheet" href="~/css/schedule.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/admin-schedule.css" asp-append-version="true" />
+
+<section class="schedule-hero">
+    <div><span class="schedule-eyebrow">TRAINING MANAGEMENT</span><h1>Weekly Timetable</h1><p>@selectedLabel @(string.IsNullOrWhiteSpace(Model.Code) ? "" : "· " + Model.Code)</p></div>
+    <div class="schedule-controls">
+        <div class="week-actions">
+            <a asp-action="Index" asp-route-search="@Model.Search" asp-route-kind="@Model.Kind" asp-route-code="@Model.Code" asp-route-room="@Model.Room" asp-route-semester="@Model.Semester" asp-route-week="@Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd")" aria-label="Previous week">‹</a>
+            <div><small>WEEK IN VIEW</small><strong>@Model.WeekStart.ToString("dd/MM") - @Model.WeekStart.AddDays(6).ToString("dd/MM/yyyy")</strong></div>
+            <a asp-action="Index" asp-route-search="@Model.Search" asp-route-kind="@Model.Kind" asp-route-code="@Model.Code" asp-route-room="@Model.Room" asp-route-semester="@Model.Semester" asp-route-week="@Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd")" aria-label="Next week">›</a>
+            <a class="today-button" asp-action="Index" asp-route-search="@Model.Search" asp-route-kind="@Model.Kind" asp-route-code="@Model.Code" asp-route-room="@Model.Room" asp-route-semester="@Model.Semester">Today</a>
+        </div>
+    </div>
+</section>
+
+<form class="admin-schedule-filters" method="get" asp-action="Index" autocomplete="off">
+    <div class="admin-schedule-search"><label for="schedule-search">Find a class, student or lecturer</label><input id="schedule-search" name="search" value="@Model.Search" placeholder="Class code, student ID, name, lecturer code..." aria-autocomplete="list" aria-controls="schedule-suggestions" /><input type="hidden" name="kind" id="schedule-kind" value="@Model.Kind"/><input type="hidden" name="code" id="schedule-code" value="@Model.Code"/><div id="schedule-suggestions" class="admin-schedule-suggestions" role="listbox" hidden></div></div>
+    <label>Room<select name="room"><option value="">All rooms</option>@foreach (var room in Model.Rooms){<option value="@room" selected="@(room == Model.Room)">@room</option>}</select></label>
+    <label>Semester<select name="semester">@foreach (var semester in Model.Semesters){<option value="@semester" selected="@(semester == Model.Semester)">@semester</option>}</select></label>
+    <input type="hidden" name="week" value="@Model.WeekStart.ToString("yyyy-MM-dd")"/>
+    <button type="submit" class="sims-button sims-button--primary">View schedule</button>
+    <a class="sims-button sims-button--secondary" asp-action="Export" asp-route-search="@Model.Search" asp-route-kind="@Model.Kind" asp-route-code="@Model.Code" asp-route-room="@Model.Room" asp-route-semester="@Model.Semester">Export CSV</a>
+    <button type="button" class="sims-button sims-button--secondary" onclick="window.print()" title="Open the print dialog, choose &quot;Save as PDF&quot;">Print / Save PDF</button>
+</form>
+
+@if (Model.Matches.Count > 1 && string.IsNullOrWhiteSpace(Model.Code))
+{<div class="admin-schedule-matches"><strong>Multiple results. Please pick one:</strong>@foreach (var match in Model.Matches){<a asp-action="Index" asp-route-search="@Model.Search" asp-route-kind="@match.kind" asp-route-code="@match.code" asp-route-semester="@Model.Semester" asp-route-week="@Model.WeekStart.ToString("yyyy-MM-dd")">@match.label</a>}</div>}
+
+<div class="schedule-stats admin-schedule-stats">
+    <article><span class="stat-icon">▦</span><div><small>CLASSES THIS WEEK</small><strong>@Model.Items.Count</strong><p>Selected semester</p></div></article>
+    <article><span class="stat-icon amber">!</span><div><small>SCHEDULE CONFLICTS</small><strong>@Model.ConflictCount</strong><p>Red blocks in the grid</p></div></article>
+    <article><span class="stat-icon mint"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span><div><small>MOST USED ROOM</small><strong>@Model.MostUsedRoom</strong><p>By number of class sections</p></div></article>
+    @if (Model.Kind == "faculty") { <article><span class="stat-icon"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>PERIODS PER WEEK</small><strong>@Model.TotalPeriods</strong><p>Lecturer teaching schedule</p></div></article> }
+</div>
+
+@if (string.IsNullOrWhiteSpace(Model.Search) && string.IsNullOrWhiteSpace(Model.Code) && string.IsNullOrWhiteSpace(Model.Room))
+{<section class="admin-schedule-mode" aria-label="Choose how to view the timetable"><strong>View by:</strong><button type="button" data-schedule-mode="class">Class</button><button type="button" data-schedule-mode="student">Student</button><button type="button" data-schedule-mode="faculty">Lecturer</button><button type="button" data-schedule-mode="room">Room</button></section>}
+
+@if (!string.IsNullOrWhiteSpace(Model.Room))
+{<section class="admin-room-status"><h2>Room @Model.Room · Busy/free by period</h2><div class="admin-room-grid"><span></span>@for(var d=0;d<7;d++){<strong>@days[d]</strong>}@for(var period=1;period<=15;period++){<strong>Period @period</strong>@for(var d=2;d<=8;d++){var busy=Model.RoomSections.FirstOrDefault(x=>x.DayOfWeek==d && x.StartPeriod<=period && x.EndPeriod>=period);<span class="@(busy is null ? "is-free" : "is-busy")" title="@(busy?.SectionCode ?? "Empty")">@(busy?.SectionCode ?? "Empty")</span>}}</div></section>}
+
+<section class="schedule-card"><div class="schedule-legend"><span><i class="legend-dot course"></i>One color per course</span><span><i class="legend-dot red"></i>Real conflicts</span><span>Select a class to view and reschedule</span></div>
+@if (Model.Items.Count == 0)
+{<div class="schedule-empty"><span>▦</span><h2>No class sections yet</h2><p>Choose a semester or change the search.</p></div>}
+else
+{<div class="week-grid admin-week-grid"><div class="corner">PERIOD / TIME</div>
+    @for(var d=0;d<7;d++){var date=Model.WeekStart.AddDays(d);<div class="day-head @(date.Date==DateTime.Today?"is-today":"")" style="grid-column:@(d+2);grid-row:1"><strong>@days[d]</strong><span>@date.ToString("dd/MM")</span></div>}
+    @for(var period=1;period<=15;period++){<div class="period" style="grid-column:1;grid-row:@(period+1)"><strong>Period @period</strong><span>@(period<=times.Length?times[period-1]:"—")</span></div>@for(var col=2;col<=8;col++){<div class="grid-cell" style="grid-column:@col;grid-row:@(period+1)"></div>}}
+    @foreach(var item in Model.Items){var duration=Math.Max(1,item.Section.EndPeriod-item.Section.StartPeriod+1);var members=Model.StudentsBySection[item.Section.SectionCode];<button type="button" class="class-event @(item.IsConflict?"event-conflict":"event-course")" style="grid-column:@item.Section.DayOfWeek;grid-row:@(item.Section.StartPeriod+1) / span @duration" data-class-detail data-code="@item.Section.SectionCode" data-course-code="@item.Course.CourseCode" data-course="@item.Course.CourseCode · @item.Course.NameVi" data-faculty="@item.FacultyName" data-room="@item.Section.Room" data-credits="@item.Course.TotalCredits" data-capacity="@item.RegisteredCount / @item.Section.MaxCapacity" data-time="@days[item.Section.DayOfWeek-2] · Period @item.Section.StartPeriod-@item.Section.EndPeriod" data-day="@item.Section.DayOfWeek" data-start="@item.Section.StartPeriod" data-end="@item.Section.EndPeriod" data-students="@string.Join(" · ",members.Select(x=>$"{x.StudentCode} {x.FullName}"))"><span class="event-code">@item.Section.SectionCode</span><strong title="@item.Course.NameVi">@item.Course.NameVi</strong><span class="event-meta">@item.Section.Room</span></button>}
+</div>}
+</section>
+
+<section class="admin-schedule-conflicts"><h2>Conflicts found <span>@Model.ConflictCount</span></h2>
+    @if (Model.Conflicts.Count == 0) { <p>No lecturer, room or student conflicts in the current schedule.</p> }
+    else { <div class="admin-schedule-conflict-list">@foreach (var conflict in Model.Conflicts) { <div><strong>@conflict.Type</strong><span>@conflict.FirstSection ↔ @conflict.SecondSection</span><small>Day @conflict.DayOfWeek · Period @conflict.StartPeriod–@conflict.EndPeriod</small></div> }</div> }
+</section>
+
+<div class="detail-backdrop" data-detail-backdrop hidden></div>
+<aside class="class-detail admin-class-detail" data-detail-panel aria-hidden="true"><button type="button" class="detail-close" data-detail-close aria-label="Close">×</button><span class="detail-kicker">CLASS SECTION DETAILS</span><h2 data-detail-course></h2><p class="detail-code" data-detail-code></p><dl><div><dt>Lecturer</dt><dd data-detail-faculty></dd></div><div><dt>Time</dt><dd data-detail-time></dd></div><div><dt>Room</dt><dd data-detail-room></dd></div><div><dt>Credits</dt><dd data-detail-credits></dd></div><div><dt>Enrollment</dt><dd data-detail-capacity></dd></div><div><dt>Student</dt><dd data-detail-students></dd></div></dl><button type="button" class="sims-button sims-button--primary" data-show-change>Reschedule</button><form asp-action="Change" method="post" data-change-form hidden>@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" data-change-code/><input type="hidden" name="confirmStudentConflict" value="false" data-confirm/><label>Day<select name="dayOfWeek" data-change-day>@for(var d=2;d<=8;d++){<option value="@d">@days[d-2]</option>}</select></label><label>Start period<input type="number" name="startPeriod" min="1" max="15" required data-change-start/></label><label>End period<input type="number" name="endPeriod" min="1" max="15" required data-change-end/></label><label>Room<input name="room" list="schedule-rooms" required data-change-room/><datalist id="schedule-rooms">@foreach(var room in Model.Rooms){<option value="@room"></option>}</datalist></label><button type="submit" class="sims-button sims-button--primary">Save schedule</button><p data-change-message role="alert"></p></form></aside>
+<script>
+(()=>{const search=document.getElementById('schedule-search'), suggestions=document.getElementById('schedule-suggestions'),kind=document.getElementById('schedule-kind'),code=document.getElementById('schedule-code');let timer;search.addEventListener('input',()=>{kind.value='';code.value='';clearTimeout(timer);timer=setTimeout(async()=>{const q=search.value.trim();if(!q){suggestions.hidden=true;return}const url=new URL('@Url.Action("Suggest")',location.origin);url.searchParams.set('query',q);url.searchParams.set('semester',document.querySelector('[name=semester]').value);const rows=await (await fetch(url)).json();const filtered=rows.filter(row=>!search.dataset.kindFilter||row.kind===search.dataset.kindFilter);suggestions.replaceChildren(...filtered.map(row=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.textContent=row.label;b.addEventListener('click',()=>{search.value=row.label;kind.value=row.kind;code.value=row.code;suggestions.hidden=true});return b}));suggestions.hidden=filtered.length===0},180)});
+const panel=document.querySelector('[data-detail-panel]'),backdrop=document.querySelector('[data-detail-backdrop]'),form=document.querySelector('[data-change-form]');const close=()=>{panel.classList.remove('is-open');panel.setAttribute('aria-hidden','true');backdrop.hidden=true;form.hidden=true};document.querySelectorAll('[data-class-detail]').forEach(button=>button.addEventListener('click',()=>{for(const key of ['course','code','faculty','time','room','credits','capacity','students'])panel.querySelector(`[data-detail-${key}]`).textContent=button.dataset[key]||'';form.querySelector('[data-change-code]').value=button.dataset.code;form.querySelector('[data-change-day]').value=button.dataset.day;form.querySelector('[data-change-start]').value=button.dataset.start;form.querySelector('[data-change-end]').value=button.dataset.end;form.querySelector('[data-change-room]').value=button.dataset.room;form.querySelector('[data-confirm]').value='false';form.querySelector('[data-change-message]').textContent='';backdrop.hidden=false;panel.classList.add('is-open');panel.setAttribute('aria-hidden','false')}));document.querySelector('[data-show-change]').addEventListener('click',()=>form.hidden=false);document.querySelector('[data-detail-close]').addEventListener('click',close);backdrop.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});form.addEventListener('submit',async e=>{e.preventDefault();const message=form.querySelector('[data-change-message]');const start=Number(form.querySelector('[data-change-start]').value),end=Number(form.querySelector('[data-change-end]').value);if(start<1||end>15||start>end){message.textContent='Periods must be 1–15 and the start period cannot be after the end period.';return}const response=await fetch(form.action,{method:'POST',body:new FormData(form)});const data=await response.json();if(data.warning){message.textContent=data.warning;if(confirm(data.warning)){form.querySelector('[data-confirm]').value='true';form.requestSubmit()}return}if(data.error){message.textContent=data.error;return}location.reload()})})();
+</script>
+<script src="~/js/schedule-layout.js" asp-append-version="true"></script>
+<script src="~/js/schedule-agenda.js" asp-append-version="true"></script>
+<script src="~/js/admin-schedule-layout.js" asp-append-version="true"></script>

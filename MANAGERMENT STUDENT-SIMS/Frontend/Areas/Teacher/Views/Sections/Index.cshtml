@@ -1,0 +1,55 @@
+﻿@model TeacherSectionsViewModel
+@{
+    ViewData["Title"] = "My class sections";
+    ViewData["Subtitle"] = "Track your classes and teaching schedule";
+    var semesterTitle = Model.Semester.Contains(" - ") ? Model.Semester.Replace(" - ", " (") + ")" : Model.Semester;
+    static string DayLabel(int day) => day == 8 ? "Sunday" : $"Day {day}";
+}
+<section class="teacher-section-heading">
+    <div><h2>Teaching Class Sections - @semesterTitle</h2><span class="teacher-live-badge">● ONGOING</span>
+        </div>
+    <div class="teacher-heading-stats"><div><span>TOTAL CLASSES</span><strong>@Model.TotalClasses</strong><small>Class</small></div><div><span>TOTAL STUDENTS</span><strong>@Model.TotalStudents</strong><small>Unique student IDs</small></div></div>
+</section>
+<section class="teacher-section-toolbar">
+    <form method="get" class="teacher-section-filters">
+        <select name="semester" aria-label="Semester" onchange="this.form.submit()">@foreach (var item in Model.Semesters) { <option value="@item" selected="@(item == Model.Semester)">@item</option> }</select>
+        <input name="search" value="@Model.Search" placeholder="Quick search: class code, course name, room..." aria-label="Find class section" />
+        <select name="courseGroup" aria-label="Course group filter" onchange="this.form.submit()"><option value="">Filter: All modules</option>@foreach (var group in Model.CourseGroups) { <option value="@group" selected="@(group == Model.CourseGroup)">Code group @group</option> }</select>
+    </form>
+    <div class="teacher-export-actions"><a class="sims-button sims-button--secondary" asp-action="ExportSchedule" asp-route-semester="@Model.Semester" asp-route-search="@Model.Search" asp-route-courseGroup="@Model.CourseGroup"><svg class="teacher-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>Export teaching schedule</a><a class="sims-button sims-button--primary" asp-action="ExportStudents" asp-route-semester="@Model.Semester" asp-route-search="@Model.Search" asp-route-courseGroup="@Model.CourseGroup"><svg class="teacher-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v4h16v-4"/></svg>Download student list (CSV)</a></div>
+</section>
+<div class="teacher-sections-layout">
+    <section class="teacher-class-list" aria-label="Class section list">
+        @if (Model.Classes.Count == 0) { <div class="teacher-empty"><strong>No matching class sections</strong><span>Try another semester or search keyword.</span></div> }
+        @foreach (var item in Model.Classes) {
+            var capacityPercent = item.Section.MaxCapacity > 0 ? Math.Min(100, item.StudentCount * 100 / item.Section.MaxCapacity) : 0;
+            var status = item.GradesLocked ? "Grades locked" : item.GradeCount > 0 ? "Entering grades" : item.Section.IsStudying ? "Teaching" : item.Section.HasFinished ? "Ended" : item.Section.Status switch { SectionStatus.Draft => "Pending", SectionStatus.Open => "Approved", SectionStatus.Closed => "Close", SectionStatus.Cancelled => "Cancelled", _ => "Ended" };
+            <article class="teacher-class-card">
+                <header><div class="teacher-class-tags"><span class="teacher-course-code">@item.Section.SectionCode</span><span class="teacher-tag">@item.Course.TotalCredits credits</span>@if (!string.IsNullOrWhiteSpace(item.Course.PrerequisiteCodes)) { <span class="teacher-tag">Prerequisites: @item.Course.PrerequisiteCodes</span> }<span class="teacher-class-status @(item.GradesLocked ? "teacher-class-status--locked" : "")">@status</span></div><span class="teacher-tag teacher-tag--room"><svg class="teacher-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V4h16v16M8 8h2m4 0h2M8 12h2m4 0h2M3 20h18"/></svg>Room @item.Section.Room</span></header>
+                <h3>@item.Course.NameVi</h3>
+                <p class="teacher-class-description"><svg class="teacher-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>@DayLabel(item.Section.DayOfWeek) (Period @item.Section.StartPeriod–@item.Section.EndPeriod · @(string.IsNullOrWhiteSpace(item.ClassTime) ? "No class hours yet" : item.ClassTime)) · @(string.IsNullOrWhiteSpace(item.DepartmentName) ? "No faculty assigned" : item.DepartmentName)</p>
+                <div class="teacher-class-progress"><div><span>ENROLLMENT <b>@item.StudentCount / @item.Section.MaxCapacity (@capacityPercent%)</b></span><progress value="@item.StudentCount" max="@(Math.Max(1, item.Section.MaxCapacity))"></progress></div><div><span>SESSION PROGRESS <b>@(item.PlannedSessions is > 0 ? $"Session {item.CompletedSessions} / {item.PlannedSessions}" : "No data yet")</b></span>@if (item.PlannedSessions is > 0) { <progress value="@item.CompletedSessions" max="@item.PlannedSessions"></progress> }</div></div>
+                <footer><a class="sims-button sims-button--secondary" asp-action="Details" asp-route-sectionCode="@item.Section.SectionCode"><svg class="teacher-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 6a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5"/></svg>Class list</a>
+                    @if (Model.IsAdminReadOnly) { <span class="sims-button sims-button--secondary sims-readonly-control" aria-disabled="true">Attendance</span><span class="sims-button sims-button--secondary sims-readonly-control" aria-disabled="true">Grade Entry</span> }
+                    else { <a class="sims-button sims-button--secondary" asp-area="Teacher" asp-controller="Attendance" asp-action="Index" asp-route-sectionCode="@item.Section.SectionCode">Attendance</a>@if (item.GradesLocked) { <span class="sims-button sims-button--secondary sims-readonly-control" aria-disabled="true" title="Grade sheet locked">Grade Entry</span> } else { <a class="sims-button sims-button--secondary" asp-area="Teacher" asp-controller="Grades" asp-action="Index" asp-route-sectionCode="@item.Section.SectionCode">Grade Entry</a> } }
+                    <a class="teacher-detail-link" asp-action="Details" asp-route-sectionCode="@item.Section.SectionCode">Course details →</a></footer>
+            </article>
+        }
+    </section>
+    <aside class="teacher-summary">
+        <section class="teacher-academic-summary"><h3>Lecturer Academic Summary</h3>
+            <div class="teacher-summary-line"><span>STANDARD TEACHING HOURS</span><strong>@(Model.StandardTeachingHours is > 0 ? $"{Model.CompletedTeachingHours:0.#} / {Model.StandardTeachingHours:0.#} hours" : $"{Model.CompletedTeachingHours:0.#} hours · No quota yet")</strong></div>
+            @if (Model.StandardTeachingHours is > 0) { <progress value="@Model.CompletedTeachingHours" max="@Model.StandardTeachingHours"></progress> }
+            <div class="teacher-summary-line"><span>GRADE SUBMISSION STATUS</span></div>
+            <div class="teacher-grade-summary"><span>Midterm score</span><strong>@(Model.Classes.Any(x => x.GradeCount > 0) ? "Submitting" : "No data yet")</strong></div>
+            <div class="teacher-grade-summary"><span>Major assignment</span><strong>No data yet</strong></div>
+            <div class="teacher-grade-summary"><span>Final exam score</span><strong>@(Model.Classes.Count > 0 && Model.Classes.All(x => x.GradesLocked) ? "Finalized" : Model.Classes.Any(x => x.GradeCount > 0) ? "Submitting" : "No data yet")</strong></div>
+            <div class="teacher-department-notice"><b>Notice from the Academic Office</b><p>@(string.IsNullOrWhiteSpace(Model.DepartmentNotice) ? "No notifications." : Model.DepartmentNotice)</p>@if (!string.IsNullOrWhiteSpace(Model.GradeDeadline)) { <small>Grade deadline: @Model.GradeDeadline</small> }</div>
+        </section>
+        <section class="teacher-upcoming"><header><h3>Upcoming classes</h3><span>Week</span></header>
+            @if (Model.UpcomingClasses.Count == 0) { <p>No upcoming classes.</p> }
+            @foreach (var item in Model.UpcomingClasses) { <article><time><b>@item.NextClassAt?.ToString("dd/MM")</b><span>@DayLabel(item.Section.DayOfWeek)</span></time><div><strong>@item.Course.NameVi</strong><span>@item.Section.SectionCode · @(string.IsNullOrWhiteSpace(item.ClassTime) ? $"Period {item.Section.StartPeriod}–{item.Section.EndPeriod}" : item.ClassTime)</span><small>@item.Section.Room</small></div></article> }
+            @if (!Model.IsAdminReadOnly) { <a class="teacher-week-link" asp-action="Schedule">View your full weekly schedule →</a> }
+        </section>
+    </aside>
+</div>

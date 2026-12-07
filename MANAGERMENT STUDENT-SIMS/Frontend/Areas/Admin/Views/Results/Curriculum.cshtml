@@ -1,0 +1,10 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel?
+@{
+    ViewData["Title"] = "Training Program";
+    ViewData["Subtitle"] = "Look up a student's course progress";
+    ViewData["SearchAction"] = "Curriculum";
+}
+<link rel="stylesheet" href="~/css/results.css" asp-append-version="true" />
+<partial name="_ResultsStudentSearch" />
+@if (Model is not null) { <partial name="_CurriculumContent" model="Model" /> }
+else { <div class="result-empty">Pick a student to view the training program.</div> }

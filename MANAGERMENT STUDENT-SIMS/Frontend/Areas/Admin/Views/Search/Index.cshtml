@@ -1,0 +1,52 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Services.GlobalSearchResult
+@using MANAGERMENT_STUDENT_SIMS.Services
+@{
+    ViewData["Title"] = "Search results";
+    ViewData["Subtitle"] = "Quick search in the system";
+    // Trang Major nhận mã qua ?major=, các trang remaining lại qua ?search=.
+    object Route(GlobalSearchHit hit) => hit.Controller == "Majors"
+        ? new { area = hit.Area, major = hit.Key }
+        : hit.Key is null ? new { area = hit.Area } : new { area = hit.Area, search = hit.Key };
+    var groups = new (string Title, IReadOnlyList<GlobalSearchHit> Hits)[]
+    {
+        ("Pages", Model.Pages), ("Student", Model.Students), ("Lecturer", Model.Faculties),
+        ("Course", Model.Courses), ("Class section", Model.Sections), ("Major", Model.Majors)
+    };
+}
+<link rel="stylesheet" href="~/css/search.css" asp-append-version="true" />
+
+<section class="search-heading">
+    <span class="sims-kicker sims-kicker--blue">SEARCH</span>
+    <h1>Results for “@Model.Query”</h1>
+    <form method="get" asp-area="Admin" asp-controller="Search" asp-action="Index" class="search-again" role="search">
+        <input type="search" name="q" value="@Model.Query" aria-label="Search keyword" placeholder="Find pages, students, lecturers, courses, classes..." />
+        <button class="sims-button sims-button--primary" type="submit">Search</button>
+    </form>
+    @if (!string.IsNullOrWhiteSpace(Model.Query)) { <p>@Model.TotalCount results</p> }
+</section>
+
+@if (string.IsNullOrWhiteSpace(Model.Query))
+{
+    <div class="search-empty">Enter a keyword to find pages, students, lecturers, courses, class sections or majors.</div>
+}
+else if (Model.TotalCount == 0)
+{
+    <div class="search-empty">No results found for “@Model.Query”.</div>
+}
+else
+{
+    <div class="search-groups">
+        @foreach (var group in groups.Where(x => x.Hits.Count > 0))
+        {
+            <section class="search-group">
+                <header><h2>@group.Title</h2><span>@group.Hits.Count</span></header>
+                <ul>
+                    @foreach (var hit in group.Hits)
+                    {
+                        <li><a href="@Url.Action(hit.Action, hit.Controller, Route(hit))"><strong>@hit.Title</strong><span>@hit.Subtitle</span></a></li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+}

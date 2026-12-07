@@ -1,0 +1,12 @@
+/* Loaded last: the sidebar and everything inside it have no visual motion. */
+.sims-role .sims-sidebar,
+.sims-role .sims-sidebar *,
+.sims-role .sims-sidebar *::before,
+.sims-role .sims-sidebar *::after {
+  animation: none !important;
+  transition: none !important;
+  view-transition-name: none !important;
+  scroll-behavior: auto !important;
+}
+.sims-role .sims-sidebar .sims-nav { scroll-snap-type: none !important; }
+.sims-role .sims-sidebar .sims-nav__item:hover { transform: none !important; }

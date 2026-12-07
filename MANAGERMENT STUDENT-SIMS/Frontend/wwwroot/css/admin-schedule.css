@@ -1,0 +1,38 @@
+.admin-schedule-filters{position:relative;display:flex;align-items:end;gap:12px;margin:0 0 18px;padding:18px;border:1px solid var(--sims-border-soft);border-radius:var(--sims-radius-xl);background:var(--sims-surface)}
+.admin-schedule-filters label,.admin-class-detail form label{display:grid;gap:5px;color:var(--sims-text-secondary);font-size:var(--sims-font-size-secondary);font-weight:700}
+.admin-schedule-search{position:relative;flex:1;min-width:240px}.admin-schedule-search label{margin-bottom:5px}
+.admin-schedule-filters input,.admin-schedule-filters select,.admin-class-detail form input,.admin-class-detail form select{height:38px;padding:0 11px;border:1px solid var(--sims-border-soft);border-radius:var(--sims-radius);background:var(--sims-surface);color:var(--sims-text)}
+.admin-schedule-filters input{width:100%}.admin-schedule-filters select{min-width:150px}.admin-schedule-suggestions{position:absolute;z-index:12;top:100%;left:0;right:0;max-height:220px;overflow:auto;border:1px solid var(--sims-border-soft);border-radius:var(--sims-radius);background:var(--sims-surface);box-shadow:var(--sims-shadow-card)}.admin-schedule-suggestions button{display:block;width:100%;padding:10px;border:0;background:transparent;text-align:left;color:var(--sims-text);font-size:12px}.admin-schedule-suggestions button:hover{background:var(--sims-primary-soft)}
+.admin-schedule-matches{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}.admin-schedule-matches strong{font-size:12px}.admin-schedule-matches a{padding:6px 9px;border-radius:6px;background:var(--sims-primary-soft);color:var(--sims-primary);font-size:var(--sims-font-size-secondary)}
+.admin-schedule-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.admin-schedule-stats strong{font-size:19px}.admin-week-grid{grid-template-rows:58px repeat(15,58px)}
+.admin-room-status{margin-bottom:18px;padding:18px;border:1px solid var(--sims-border-soft);border-radius:var(--sims-radius-xl);background:var(--sims-surface)}.admin-room-status h2{margin:0 0 12px;font-size:15px}.admin-room-grid{display:grid;grid-template-columns:75px repeat(7,minmax(0,1fr));gap:3px}.admin-room-grid>*{padding:7px 3px;border-radius:4px;text-align:center;font-size:var(--sims-font-size-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.admin-room-grid strong{background:var(--sims-surface-subtle)}.admin-room-grid .is-free{background:var(--sims-success-soft);color:var(--sims-success-text)}.admin-room-grid .is-busy{background:var(--sims-danger-soft);color:var(--sims-danger-text)}
+.admin-class-detail{overflow:auto}.admin-class-detail [data-detail-students]{max-height:150px;overflow:auto;font-size:var(--sims-font-size-secondary);font-weight:500;line-height:1.5}.admin-class-detail form{display:grid;gap:10px;margin-top:16px}.admin-class-detail [data-change-message]{color:var(--sims-danger-text);font-size:12px;line-height:1.5}
+
+/* Admin timetable: fixed-height periods and up to three simultaneous lanes. */
+.admin-week-grid{grid-template-rows:58px repeat(15,52px)}
+.admin-week-grid .class-event{min-width:0;width:calc(var(--event-width,100%) - 6px);justify-self:start;margin:3px 0 3px calc(var(--event-offset,0%) + 3px);padding:2px 5px;gap:0;overflow:hidden;overflow-wrap:normal;word-break:normal;font-size:12px;line-height:14px}
+.admin-week-grid .class-event .event-code,.admin-week-grid .class-event strong,.admin-week-grid .class-event .event-meta{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:14px}
+.admin-week-grid .class-event strong{display:block;white-space:nowrap}
+.admin-week-grid .class-event.is-short .event-meta{font-size:12px}
+.admin-schedule-more{z-index:5;align-self:end;justify-self:start;width:calc(var(--event-width,33.333%) - 8px);height:28px;margin:0 0 4px calc(var(--event-offset,66.667%) + 4px);padding:3px;border:1px solid var(--sims-primary);border-radius:6px;background:var(--sims-surface);color:var(--sims-primary);font-size:12px;font-weight:700}
+.admin-schedule-overflow{width:min(440px,calc(100vw - 32px));max-height:80vh;overflow:auto;padding:20px;border:1px solid var(--sims-border-soft);border-radius:12px;box-shadow:var(--sims-shadow-card)}
+.admin-schedule-overflow::backdrop{background:rgba(15,23,42,.45)}
+.admin-schedule-overflow h2{margin:0 0 12px;font-size:18px}
+.admin-schedule-overflow button{display:block;width:100%;margin-top:8px;padding:10px;border:1px solid var(--sims-border-soft);border-radius:8px;background:var(--sims-surface);color:var(--sims-text);font-size:12px;text-align:left}
+.admin-schedule-mode{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:16px 18px;border:1px solid var(--sims-border-soft);border-radius:12px;background:var(--sims-surface)}
+.admin-schedule-mode strong{margin-right:8px;color:var(--sims-text);font-size:14px}
+.admin-schedule-mode button{min-height:40px;padding:8px 16px;border:1px solid var(--sims-border);border-radius:8px;background:var(--sims-surface);color:var(--sims-text-secondary);font-size:14px;font-weight:600}
+.admin-schedule-mode button.is-active,.admin-schedule-mode button:hover{border-color:var(--sims-primary);background:var(--sims-primary-soft);color:var(--sims-primary)}
+.admin-schedule-conflicts{margin-top:18px;padding:18px;border:1px solid var(--sims-border-soft);border-radius:12px;background:var(--sims-surface)}
+.admin-schedule-conflicts h2{margin:0 0 12px;font-size:17px}.admin-schedule-conflicts h2 span{color:var(--sims-danger)}
+.admin-schedule-conflicts p{margin:0;color:var(--sims-text-muted);font-size:14px}
+.admin-schedule-conflict-list{display:grid;gap:8px}.admin-schedule-conflict-list>div{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px;border:1px solid var(--sims-border-soft);border-radius:8px;font-size:12px}.admin-schedule-conflict-list strong{color:var(--sims-danger-text)}.admin-schedule-conflict-list small{font-size:12px;color:var(--sims-text-muted)}
+
+
+/* Tablet / small laptop: six filter controls did not fit on one row at 768px (page scrolled sideways to 1025px).
+   Let the row wrap; the search box takes the free width and the buttons drop to the next line. */
+@media (max-width: 1279px) {
+  .admin-schedule-filters { flex-wrap: wrap; }
+  .admin-schedule-filters > :first-child { flex: 1 1 220px; min-width: 0; }
+  .admin-schedule-filters > :is(button, a) { flex: 0 0 auto; }
+}

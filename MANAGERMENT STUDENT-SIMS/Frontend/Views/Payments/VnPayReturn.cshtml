@@ -1,0 +1,51 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Services.VnPayOutcome
+@using MANAGERMENT_STUDENT_SIMS.Models
+@{
+    ViewData["Title"] = "Payment result";
+    Layout = null;
+    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var order = Model.Order;
+    var (title, text, css) = order?.Status switch
+    {
+        PaymentOrderStatus.Paid => ("Payment successful", "The payment has been recorded against your tuition.", "sims-toast--success"),
+        PaymentOrderStatus.NeedsReview => ("Payment received, awaiting review", "VNPay confirmed the transaction but the balance has changed; The Academic Office will reconcile and update it.", "sims-toast--error"),
+        PaymentOrderStatus.Failed => ("Payment failed", $"{MANAGERMENT_STUDENT_SIMS.Services.OnlinePaymentService.ResponseCodeText(order.ResponseCode)} No tuition has been deducted in the system.".Trim(), "sims-toast--error"),
+        _ => ("Could not confirm the transaction", Model.RspCode == "97" ? "Invalid transaction signature." : "Payment order not found or the amount does not match.", "sims-toast--error")
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Payment Result - SIMS</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/responsive.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
+</head>
+<body class="sims-login-page sims-tailwind tw:antialiased">
+    <main class="sims-login-shell">
+        <section class="sims-login-main" style="grid-column:1/-1">
+            <div class="sims-login-card">
+                <div class="sims-login-card__heading">
+                    <span class="sims-kicker sims-kicker--blue">VNPAY PAYMENT GATEWAY</span>
+                    <h2>@title</h2>
+                </div>
+                <div class="sims-toast @css">@text</div>
+                @if (order is not null)
+                {
+                    <dl style="display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:16px 0">
+                        <dt>Request ID</dt><dd>@order.TxnRef</dd>
+                        <dt>Student</dt><dd>@order.StudentCode</dd>
+                        <dt>Semester</dt><dd>@order.SemesterName</dd>
+                        <dt>Amount</dt><dd>@order.Amount.ToString("N0", vi) ₫</dd>
+                        @if (!string.IsNullOrEmpty(order.TransactionNo)) { <dt>VNPay transaction ID</dt><dd>@order.TransactionNo</dd> }
+                        @if (!string.IsNullOrEmpty(order.BankCode)) { <dt>Bank</dt><dd>@order.BankCode</dd> }
+                    </dl>
+                }
+                <a class="sims-button sims-button--primary sims-button--block" asp-area="Student" asp-controller="Tuition" asp-action="Index">Back to Tuition</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

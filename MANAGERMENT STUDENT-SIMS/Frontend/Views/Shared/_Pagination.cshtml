@@ -1,0 +1,9 @@
+﻿@model PaginationViewModel
+<nav class="sims-pagination tw:flex tw:flex-wrap tw:items-center tw:gap-1" aria-label="Pagination">
+    <a class="@(Model.CurrentPage <= 1 ? "is-disabled" : "")" asp-action="@Model.Action" asp-route-page="@(Model.CurrentPage - 1)">‹</a>
+    @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+    {
+        <a class="@(pageNumber == Model.CurrentPage ? "is-active" : "")" asp-action="@Model.Action" asp-route-page="@pageNumber">@pageNumber</a>
+    }
+    <a class="@(Model.CurrentPage >= Model.TotalPages ? "is-disabled" : "")" asp-action="@Model.Action" asp-route-page="@(Model.CurrentPage + 1)">›</a>
+</nav>

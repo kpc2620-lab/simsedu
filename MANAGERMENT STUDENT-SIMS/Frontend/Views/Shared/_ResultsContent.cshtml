@@ -1,0 +1,31 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel
+@{
+    var area = ViewData["ResultsArea"]?.ToString() ?? "Student";
+    var progress = Math.Clamp(Model.PassedCredits * 100m / MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel.ProgramCredits, 0, 100);
+}
+<div class="result-page">
+    <div class="result-topline"><div><span>ACADEMIC RESULTS</span><h1>Academic Results &amp; GPA</h1></div>
+        @* Export CSV and Print / Save PDF chỉ dành cho Administrator; students chỉ xem trên trang. *@@if (area == "Admin") { <div class="result-actions"><a asp-area="Admin" asp-controller="Results" asp-action="Export" asp-route-studentCode="@Model.Student.StudentCode">Export grade sheet CSV</a><button type="button" onclick="window.print()" title="Open the print dialog, choose &quot;Save as PDF&quot;">Print / Save PDF</button></div> }
+    </div>
+    <section class="result-profile"><div class="result-avatar">@Model.Student.FullName.FirstOrDefault()</div><div><strong>@Model.Student.FullName</strong><p>@Model.Student.StudentCode · @Model.Student.Cohort · @Model.Student.Major</p></div><span class="result-status-badge">@* English labels; enum/CSV values unchanged. *@@(Model.Student.AcademicStatus switch { MANAGERMENT_STUDENT_SIMS.Models.AcademicStatus.Studying => "Studying", MANAGERMENT_STUDENT_SIMS.Models.AcademicStatus.AcademicWarning => "Academic warning", MANAGERMENT_STUDENT_SIMS.Models.AcademicStatus.Reserved => "Reserved", MANAGERMENT_STUDENT_SIMS.Models.AcademicStatus.Graduated => "Graduated", _ => "Suspended" })</span></section>
+    <section class="result-summary">
+        <article><small>CUMULATIVE GPA</small><strong>@Model.CalculatedCpa.ToString("0.00")</strong><span>4.0 scale</span></article>
+        <article><small>CUMULATIVE CREDITS</small><strong>@Model.PassedCredits <em>/ @MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel.ProgramCredits</em></strong><div class="result-track"><i style="width:@progress.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></i></div><span>@progress.ToString("0.#")% of training program</span></article>
+        <article><small>ACADEMIC STANDING</small><strong>@Model.Classification</strong><span>Based on 4-point GPA</span></article>
+    </section>
+    @if (Model.CpaMismatch) { <p class="result-notice">Recalculated GPA: @Model.CalculatedCpa.ToString("0.00"); GPA stored in the profile: @Model.Student.Cpa.ToString("0.00"). The data has not been changed automatically.</p> }
+    <section class="result-card"><h2>Academic progress</h2><div class="result-track"><i style="width:@progress.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></i></div><p>@Model.PassedCredits credits passed · @(MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel.ProgramCredits - Model.PassedCredits) credits remaining</p><small>Conduct score: no data yet</small></section>
+    <section class="result-card"><h2>Academic Results by Semester</h2>
+        @if (Model.Semesters.Count == 0 || Model.Semesters.All(x => x.Courses.All(c => c.LockedGrade is null)))
+        { <div class="result-empty">No grades published yet. Results appear after the lecturer locks grades.</div> }
+        @foreach (var semester in Model.Semesters)
+        {
+            <details class="result-semester" open><summary><span><strong>@semester.Name</strong><small>@semester.Courses.Count courses</small></span><span>SEMESTER GPA <b>@semester.Gpa4.ToString("0.00")</b> · CREDITS EARNED <b>@semester.PassedCredits</b></span></summary>
+                <div class="result-table-wrap"><table><thead><tr><th>COURSE CODE</th><th>COURSE NAME</th><th>CREDITS</th><th>ATTENDANCE</th><th>PRACTICE</th><th>MIDTERM</th><th>FINAL</th><th>SUMMARY (10-PT)</th><th>LETTER GRADE</th><th>4-PT</th></tr></thead><tbody>
+                    @foreach (var row in semester.Courses)
+                    { var g = row.LockedGrade; <tr><td>@row.CourseCode</td><td><strong>@row.CourseName</strong><small>@row.SectionCode</small></td><td>@row.Credits</td><td>@(g?.ScoreAttendance.ToString("0.#") ?? "—")</td><td>@(g?.ScorePractical.ToString("0.#") ?? "—")</td><td>@(g?.ScoreMidterm.ToString("0.#") ?? "—")</td><td>@(g?.ScoreFinal.ToString("0.#") ?? "—")</td><td>@(g?.ScoreTotal10.ToString("0.#") ?? "No grade yet")</td><td><span class="result-grade @(g?.LetterGrade == "F" ? "fail" : "")">@(g?.LetterGrade ?? "—")</span></td><td>@(g?.ScoreGpa4.ToString("0.#") ?? "—")</td></tr> }
+                </tbody></table></div>
+            </details>
+        }
+    </section>
+</div>

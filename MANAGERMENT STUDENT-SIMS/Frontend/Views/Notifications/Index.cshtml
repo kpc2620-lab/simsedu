@@ -1,0 +1,26 @@
+﻿@model IReadOnlyList<MANAGERMENT_STUDENT_SIMS.Models.Notification>
+@{
+    ViewData["Title"] = "Notifications";
+}
+<section class="sims-notifications-page">
+    <div class="sims-notifications-page__heading">
+        <div><h1>Notifications</h1></div>
+        @if (Model.Any(x => !x.IsRead))
+        {
+            <form asp-controller="Notifications" asp-action="MarkAllRead" method="post"><button class="sims-notifications-action" type="submit">Mark all as read</button></form>
+        }
+    </div>
+    @if (Model.Count == 0)
+    {
+        <div class="sims-notifications-empty">You have no notifications.</div>
+    }
+    @foreach (var item in Model)
+    {
+        <form asp-controller="Notifications" asp-action="Open" method="post">
+            <input type="hidden" name="id" value="@item.Id" />
+            <button type="submit" class="sims-notification-row @(item.IsRead ? "" : "is-unread")">
+                <strong>@item.Title</strong><span>@item.Message</span><small>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+            </button>
+        </form>
+    }
+</section>

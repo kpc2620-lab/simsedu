@@ -1,0 +1,2 @@
+/* Keep navigation visible during ordinary page loads; never hide it for scroll restoration. */
+.sims-role .sims-nav{scroll-behavior:auto!important;scroll-snap-type:none!important;overflow-anchor:none}

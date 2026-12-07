@@ -1,0 +1,80 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Areas.Admin.Controllers.SemestersController.SemesterListViewModel
+@using MANAGERMENT_STUDENT_SIMS.Services
+@{
+    ViewData["Title"] = "Semester Management";
+    ViewData["Subtitle"] = "Semester dates";
+    string BadgeClass(SemesterPhase? phase) => phase switch { SemesterPhase.Ongoing => "success", SemesterPhase.Upcoming => "info", SemesterPhase.Ended => "warning", _ => "danger" };
+    string UsageText(SemesterInfo item) => item.IsReferenced
+        ? string.Join(" · ", new[] { item.SectionCount > 0 ? $"{item.SectionCount} class sections" : null, item.PaymentCount > 0 ? $"{item.PaymentCount} tuition items" : null }.Where(x => x is not null))
+        : "—";
+    var configuredCount = Model.Semesters.Count(x => x.IsConfigured);
+    var missingCount = Model.Semesters.Count - configuredCount;
+}
+<link rel="stylesheet" href="~/css/faculties.css" asp-append-version="true" />
+@if(TempData["Error"] is string error){<div class="sims-toast sims-toast--error">@error</div>}
+@if(TempData["Success"] is string success){<div class="sims-toast sims-toast--success">@success</div>}
+<section class="students-heading"><div><h1>Semester Management</h1><span class="sims-kicker sims-kicker--blue">@configuredCount semesters have dates@(missingCount > 0 ? $" · {missingCount} not set" : "")</span><p>Status is based on today's date (@DateTime.Now.ToString("dd/MM/yyyy")). The ongoing semester is selected by default in the semester picker. Registration windows are managed separately on the Course Registration screen.</p></div><div class="students-heading__actions"><button class="sims-button sims-button--primary" type="button" data-semester-create>＋ Add semester</button></div></section>
+<section class="students-panel">
+<div class="faculty-table-wrap"><table><thead><tr><th>Semester name</th><th>Start date</th><th>End date</th><th>Status</th><th>In use</th><th></th></tr></thead><tbody>
+@foreach(var item in Model.Semesters)
+{
+    <tr>
+        <td><strong>@item.Name</strong>@if(item.Semester is not null && item.Semester.Id == Model.CurrentId){<span class="sims-kicker sims-kicker--blue"> Default</span>}</td>
+        <td>@(item.Semester?.StartDate.ToString("dd/MM/yyyy") ?? "—")</td>
+        <td>@(item.Semester?.EndDate.ToString("dd/MM/yyyy") ?? "—")</td>
+        <td><span class="sims-badge sims-badge--@BadgeClass(item.Phase)">@item.PhaseText</span></td>
+        <td>@UsageText(item)</td>
+        <td>
+            @if(item.Semester is { } semester)
+            {
+                <button type="button" class="faculty-link" data-semester-edit data-id="@semester.Id" data-name="@semester.Name" data-start="@semester.StartDate.ToString("yyyy-MM-dd")" data-end="@semester.EndDate.ToString("yyyy-MM-dd")" data-ended="@(item.Phase == SemesterPhase.Ended ? "true" : "false")" data-referenced="@(item.IsReferenced ? "true" : "false")">Edit ›</button>
+            }
+            else
+            {
+                <button type="button" class="faculty-link" data-semester-create data-name="@item.Name">Set dates ›</button>
+            }
+        </td>
+    </tr>
+}
+</tbody></table>@if(Model.Semesters.Count==0){<p class="faculty-empty">No semesters yet.</p>}</div>
+</section>
+<dialog id="semester-create" class="faculty-dialog"><form asp-action="Create" method="post">@Html.AntiForgeryToken()<header><h2 data-create-title>Add semester</h2><button type="button" data-semester-close="semester-create">×</button></header><div class="faculty-form"><label style="grid-column:1/-1">Semester name<input name="semesterName" data-create-name required maxlength="100" placeholder="e.g. Semester 2 - 2024-2025" /></label><label>Start date<input name="startDate" type="date" data-create-start required /></label><label>End date<input name="endDate" type="date" data-create-end required /></label></div><footer><button class="sims-button sims-button--primary">Save semester</button></footer></form></dialog>
+<dialog id="semester-edit" class="faculty-dialog"><form asp-action="Edit" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" data-edit-id /><header><h2>Edit semester</h2><button type="button" data-semester-close="semester-edit">×</button></header><div class="faculty-form"><label style="grid-column:1/-1">Semester name<input name="semesterName" data-edit-name required maxlength="100" /></label><label>Start date<input name="startDate" type="date" data-edit-start required /></label><label>End date<input name="endDate" type="date" data-edit-end required /></label></div><p class="faculty-empty" data-edit-note hidden></p><footer><button class="sims-button sims-button--primary">Save semester</button></footer></form></dialog>
+@section Scripts{<script>
+(() => {
+  document.querySelectorAll('[data-semester-close]').forEach(button => button.addEventListener('click', () =>
+    document.getElementById(button.dataset.semesterClose)?.close()));
+  const create = document.getElementById('semester-create');
+  document.querySelectorAll('[data-semester-create]').forEach(button => button.addEventListener('click', () => {
+    const preset = button.dataset.name || '';
+    const name = create.querySelector('[data-create-name]');
+    name.value = preset;
+    name.readOnly = preset !== '';
+    create.querySelector('[data-create-start]').value = '';
+    create.querySelector('[data-create-end]').value = '';
+    create.querySelector('[data-create-title]').textContent = preset ? 'Set semester dates' : 'Add semester';
+    create.showModal();
+  }));
+  const dialog = document.getElementById('semester-edit');
+  document.querySelectorAll('[data-semester-edit]').forEach(button => button.addEventListener('click', () => {
+    const ended = button.dataset.ended === 'true';
+    const referenced = button.dataset.referenced === 'true';
+    dialog.querySelector('[data-edit-id]').value = button.dataset.id;
+    const name = dialog.querySelector('[data-edit-name]');
+    name.value = button.dataset.name;
+    name.readOnly = referenced;
+    for (const [selector, value] of [['[data-edit-start]', button.dataset.start], ['[data-edit-end]', button.dataset.end]]) {
+      const input = dialog.querySelector(selector);
+      input.value = value;
+      input.readOnly = ended;
+    }
+    const notes = [];
+    if (ended) notes.push('The semester has ended: dates cannot be changed.');
+    if (referenced) notes.push('The semester is used by class sections or tuition and cannot be renamed.');
+    const note = dialog.querySelector('[data-edit-note]');
+    note.textContent = notes.join(' ');
+    note.hidden = notes.length === 0;
+    dialog.showModal();
+  }));
+})();
+</script>}

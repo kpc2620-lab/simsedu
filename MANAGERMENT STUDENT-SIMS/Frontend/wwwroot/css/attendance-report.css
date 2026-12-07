@@ -1,0 +1,18 @@
+.attendance-report-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:16px}.attendance-report-head h1{font-size:25px;margin:5px 0}.attendance-report-head p{font-size:12px;color:var(--sims-text-muted)}.attendance-report-selector,.attendance-report-card{padding:18px;background:var(--sims-surface);border:1px solid var(--sims-border-soft);border-radius:13px;margin-bottom:15px;box-shadow:var(--sims-shadow-sm)}.attendance-report-selector{display:flex;align-items:center;gap:12px}.attendance-report-selector label{font-size:var(--sims-font-size-secondary);font-weight:700}.attendance-report-selector select{min-width:240px;padding:9px;border:1px solid var(--sims-border);border-radius:8px;background:#fff}.attendance-report-card header{display:flex;justify-content:space-between;align-items:center}.attendance-report-card h2{font-size:16px;margin:0 0 12px}.attendance-report-card header span{font-size:var(--sims-font-size-secondary);color:var(--sims-text-muted)}.attendance-report-table{overflow-x:auto}.attendance-report-table table{width:100%;border-collapse:collapse;white-space:nowrap}.attendance-report-table th,.attendance-report-table td{padding:12px;border-bottom:1px solid var(--sims-border-soft);font-size:var(--sims-font-size-secondary);text-align:left}.attendance-report-table th{color:var(--sims-text-muted);font-size:var(--sims-font-size-secondary)}.attendance-report-table td small{display:block;color:var(--sims-text-muted);margin-top:3px}.attendance-report-table tr.is-warning{background:#fff7ed}.attendance-report-table tr.is-warning .attendance-report-rate,.attendance-report-table tr.is-warning td:last-child small{color:#b45309;font-weight:800}
+
+.attendance-report-card header { gap: 18px; margin-bottom: 10px; }
+.attendance-report-card h2 { margin: 5px 0 0; }
+.report-section-label { color: var(--sims-primary) !important; font-size:var(--sims-font-size-secondary) !important; font-weight: 800; letter-spacing: .1em; }
+.report-note { margin: 0 0 16px; color: var(--sims-text-muted); font-size:var(--sims-font-size-secondary); }
+.report-empty { margin: 12px 0; padding: 24px; border-radius: var(--sims-radius); background: var(--sims-surface-subtle); color: var(--sims-text-muted); text-align: center; font-size: 12px; }
+.report-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0 18px; }
+.report-kpis article { display: grid; gap: 7px; padding: 15px; border: 1px solid var(--sims-border-soft); border-radius: var(--sims-radius-lg); background: var(--sims-surface-subtle); }
+.report-kpis small { color: var(--sims-text-muted); font-size:var(--sims-font-size-secondary); font-weight: 700; letter-spacing: .06em; }
+.report-kpis strong { color: var(--sims-text); font-size: 21px; }
+.report-chart { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; max-width: 600px; margin: 16px 0 22px; padding: 18px; border: 1px solid var(--sims-border-soft); border-radius: var(--sims-radius-lg); }
+.report-chart__bar { display: grid; grid-template-rows: 20px 112px 22px; align-items: end; text-align: center; color: var(--sims-text-secondary); font-size:var(--sims-font-size-secondary); }
+.report-chart__bar svg { display: block; width: 100%; height: 112px; border-bottom: 1px solid var(--sims-border); }
+.report-chart__bar rect { fill: var(--sims-primary); }
+.report-chart__bar strong { font-size:var(--sims-font-size-secondary); }
+.report-status { display: inline-block; padding: 4px 8px; border-radius: 999px; background: var(--sims-warning-soft); color: var(--sims-warning-text); font-weight: 700; }
+.report-status.is-locked { background: var(--sims-success-soft); color: var(--sims-success-text); }

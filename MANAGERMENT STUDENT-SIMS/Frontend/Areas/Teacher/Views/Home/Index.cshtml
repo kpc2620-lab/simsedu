@@ -1,0 +1,92 @@
+﻿@model IReadOnlyList<MANAGERMENT_STUDENT_SIMS.Models.ClassSection>
+@using MANAGERMENT_STUDENT_SIMS.Models
+@{
+    ViewData["Title"] = "Lecturer Home";
+    ViewData["Subtitle"] = "Teaching schedule and pending tasks";
+    var courses = ViewBag.Courses as IReadOnlyDictionary<string, Course> ?? new Dictionary<string, Course>();
+    var today = ViewBag.TodayClasses as IReadOnlyList<ClassSection> ?? [];
+    var pendingAttendance = ViewBag.PendingAttendance as IReadOnlyList<ClassSection> ?? [];
+    var pendingSessions = ViewBag.PendingSessions as IReadOnlyDictionary<string, int> ?? new Dictionary<string, int>();
+    var pendingGrades = ViewBag.PendingGrades as IReadOnlyList<ClassSection> ?? [];
+    var pendingAssignments = ViewBag.PendingAssignments as IReadOnlyList<(Assignment Assignment, int Pending)> ?? [];
+    var attention = ViewBag.Attention as IReadOnlyList<(MANAGERMENT_STUDENT_SIMS.Models.Student Student, string SectionCode, string Reasons)> ?? [];
+    string CourseName(ClassSection section) => courses.TryGetValue(section.CourseCode, out var course) ? course.NameVi : section.CourseCode;
+}
+<link rel="stylesheet" href="~/css/teacher-home.css" asp-append-version="true" />
+<section class="teacher-home-heading">
+    <div><span class="sims-kicker sims-kicker--blue">TEACHING WORKSPACE</span><h1>Hello, @User.Identity?.Name</h1><p>@DateTime.Today.ToString("dddd, dd/MM/yyyy", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) · You are responsible for @Model.Count class sections.</p></div>
+    <a class="sims-button sims-button--secondary" asp-area="Teacher" asp-controller="Sections" asp-action="Schedule">View weekly schedule</a>
+</section>
+<section class="teacher-home-summary" aria-label="Work summary">
+    <article><small>CLASSES TODAY</small><strong>@today.Count</strong></article>
+    <article><small>SESSIONS NOT FINALIZED</small><strong>@pendingAttendance.Count</strong></article>
+    <article><small>CLASSES NOT LOCKED</small><strong>@pendingGrades.Count</strong></article>
+    <article><small>SUBMISSIONS TO GRADE</small><strong>@pendingAssignments.Sum(x => x.Pending)</strong></article>
+</section>
+<div class="teacher-home-grid">
+    <section class="teacher-home-card teacher-home-card--wide">
+        <header><div><span>TODAY</span><h2>Today's classes</h2></div><a asp-area="Teacher" asp-controller="Sections" asp-action="Schedule">View weekly schedule →</a></header>
+        @if (today.Count == 0) { <p class="teacher-home-empty">You have no classes today.</p> }
+        else
+        {
+            <div class="teacher-home-list">
+                @foreach (var cls in today)
+                {
+                    <a class="teacher-home-row" asp-area="Teacher" asp-controller="Sections" asp-action="Details" asp-route-sectionCode="@cls.SectionCode"><span class="teacher-home-time">Period @cls.StartPeriod–@cls.EndPeriod</span><span><strong>@CourseName(cls)</strong><small>@cls.SectionCode · Room @cls.Room</small></span><span aria-hidden="true">›</span></a>
+                }
+            </div>
+        }
+    </section>
+    <section class="teacher-home-card">
+        <header><div><span>NEEDS ACTION</span><h2>Attendance not finalized</h2></div><a asp-area="Teacher" asp-controller="Attendance" asp-action="Index">Attendance →</a></header>
+        @if (pendingAttendance.Count == 0) { <p class="teacher-home-empty">No sessions waiting to be finalized.</p> }
+        else
+        {
+            <div class="teacher-home-list">
+                @foreach (var cls in pendingAttendance.Take(5))
+                {
+                    <a class="teacher-home-row" asp-area="Teacher" asp-controller="Attendance" asp-action="Index" asp-route-sectionCode="@cls.SectionCode" asp-route-sessionNo="@pendingSessions[cls.SectionCode]"><span><strong>@CourseName(cls)</strong><small>@cls.SectionCode · Session @pendingSessions[cls.SectionCode] not finalized</small></span><span aria-hidden="true">›</span></a>
+                }
+            </div>
+        }
+    </section>
+    <section class="teacher-home-card">
+        <header><div><span>NEEDS ACTION</span><h2>Classes with unlocked grades</h2></div><a asp-area="Teacher" asp-controller="Grades" asp-action="Index">Enter grades →</a></header>
+        @if (pendingGrades.Count == 0) { <p class="teacher-home-empty">No classes are waiting for grade locking.</p> }
+        else
+        {
+            <div class="teacher-home-list">
+                @foreach (var cls in pendingGrades.Take(5))
+                {
+                    <a class="teacher-home-row" asp-area="Teacher" asp-controller="Grades" asp-action="Index" asp-route-sectionCode="@cls.SectionCode"><span><strong>@CourseName(cls)</strong><small>@cls.SectionCode · Grades not locked</small></span><span aria-hidden="true">›</span></a>
+                }
+            </div>
+        }
+    </section>
+    <section class="teacher-home-card">
+        <header><div><span>ASSIGNMENTS</span><h2>Submissions to grade</h2></div><a asp-area="Teacher" asp-controller="Materials" asp-action="Index" asp-route-tab="assignments">View assignments →</a></header>
+        @if (pendingAssignments.Count == 0) { <p class="teacher-home-empty">No submissions waiting for grading.</p> }
+        else
+        {
+            <div class="teacher-home-list">
+                @foreach (var item in pendingAssignments)
+                {
+                    <a class="teacher-home-row" asp-area="Teacher" asp-controller="Materials" asp-action="Index" asp-route-sectionCode="@item.Assignment.SectionCode" asp-route-tab="assignments"><span><strong>@item.Assignment.Title</strong><small>@item.Assignment.SectionCode · @item.Pending to grade</small></span><span aria-hidden="true">›</span></a>
+                }
+            </div>
+        }
+    </section>
+    <section class="teacher-home-card">
+        <header><div><span>MONITOR</span><h2>Students needing attention</h2></div><a asp-area="Teacher" asp-controller="Attendance" asp-action="Report">View report →</a></header>
+        @if (attention.Count == 0) { <p class="teacher-home-empty">No students need attention.</p> }
+        else
+        {
+            <div class="teacher-home-list">
+                @foreach (var item in attention)
+                {
+                    <a class="teacher-home-row" asp-area="Teacher" asp-controller="Attendance" asp-action="Report" asp-route-sectionCode="@item.SectionCode"><span><strong>@item.Student.FullName <small>· @item.Student.StudentCode</small></strong><small>@item.Reasons</small></span><span aria-hidden="true">›</span></a>
+                }
+            </div>
+        }
+    </section>
+</div>

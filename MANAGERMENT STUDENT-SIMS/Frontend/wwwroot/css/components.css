@@ -1,0 +1,398 @@
+﻿/* SIMS – thành phần dùng chung (Bước 2). Chỉ dùng token --ds-* trong tokens.css.
+   Nạp SAU tailwind.css để thống nhất nút, ô nhập, badge, bảng, thông báo, hộp thoại, phân trang. */
+
+/* ---------- Focus: luôn nhìn thấy khi dùng bàn phím ---------- */
+.sims-tailwind :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+
+/* Liên kết "Bỏ qua tới nội dung chính": chỉ hiện khi focus bằng bàn phím */
+.sims-skip-link {
+  position: fixed; left: var(--ds-space-4); top: var(--ds-space-3); z-index: 2000;
+  padding: var(--ds-space-3) var(--ds-space-4); border-radius: var(--ds-radius-md);
+  background: var(--ds-primary); color: var(--ds-text-inverse); font: 600 14px/1 var(--sims-font);
+  text-decoration: none; box-shadow: var(--ds-shadow-lg);
+  transform: translateY(-200%);
+}
+.sims-skip-link:focus, .sims-skip-link:focus-visible { transform: none; outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+.sims-tailwind .sims-content:focus { outline: none; }
+
+/* ---------- Nút ---------- */
+.sims-tailwind .sims-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  min-height: var(--ds-control-h);
+  padding: 0 var(--ds-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-md);
+  font: 600 14px/1.2 var(--sims-font);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--ds-duration-fast) ease-out, border-color var(--ds-duration-fast) ease-out,
+              color var(--ds-duration-fast) ease-out, box-shadow var(--ds-duration-fast) ease-out;
+}
+.sims-tailwind .sims-button svg { width: var(--ds-icon-sm); height: var(--ds-icon-sm); flex: none; stroke-width: var(--ds-icon-stroke); }
+
+.sims-tailwind .sims-button--primary { background: var(--ds-primary); color: var(--ds-text-inverse); }
+.sims-tailwind .sims-button--primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--ds-primary-hover); }
+.sims-tailwind .sims-button--primary:active:not(:disabled) { background: var(--ds-primary-active); }
+
+.sims-tailwind .sims-button--secondary { background: var(--ds-surface); color: var(--ds-primary); border-color: var(--ds-border-strong); }
+.sims-tailwind .sims-button--secondary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--ds-primary-soft); border-color: var(--ds-primary); }
+.sims-tailwind .sims-button--secondary:active:not(:disabled) { background: var(--ds-primary-soft); }
+
+.sims-tailwind .sims-button--danger { background: var(--ds-surface); color: var(--ds-danger); border-color: var(--ds-danger); }
+.sims-tailwind .sims-button--danger:hover:not(:disabled, [aria-disabled="true"]) { background: var(--ds-danger); color: var(--ds-text-inverse); }
+
+.sims-tailwind .sims-button--icon { width: var(--ds-control-h); padding: 0; }
+.sims-tailwind .sims-button--sm { min-height: var(--ds-control-h-sm); padding: 0 var(--ds-space-3); font-size: 13px; }
+
+/* Vô hiệu hóa và đang tải */
+.sims-tailwind .sims-button:is(:disabled, [aria-disabled="true"]) { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.sims-tailwind .sims-button[aria-busy="true"] { position: relative; color: transparent !important; pointer-events: none; }
+.sims-tailwind .sims-button[aria-busy="true"]::after {
+  content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--ds-border-strong); border-top-color: var(--ds-primary);
+  animation: ds-spin .7s linear infinite;
+}
+.sims-tailwind .sims-button--primary[aria-busy="true"]::after { border-color: rgb(255 255 255 / .4); border-top-color: #fff; }
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Ô nhập, ô chọn, ô tìm kiếm ----------
+   :where() giữ độ ưu tiên thấp để các ô đặc thù (ô điểm, ô điểm danh) vẫn giữ kích thước riêng. */
+:where(.sims-tailwind .sims-content, .sims-tailwind.sims-login-page) :where(
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="color"]),
+  select, textarea) {
+  min-height: var(--ds-control-h);
+  padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-md);
+  background-color: var(--ds-surface);
+  color: var(--ds-text);
+  font: 14px/1.4 var(--sims-font);
+  transition: border-color var(--ds-duration-fast) ease-out, box-shadow var(--ds-duration-fast) ease-out;
+}
+:where(.sims-tailwind .sims-content) :where(textarea) { padding: var(--ds-space-2) var(--ds-space-3); min-height: 88px; }
+.sims-tailwind :is(input, select, textarea)::placeholder { color: var(--ds-text-muted); opacity: 1; }
+.sims-tailwind :is(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--ds-focus);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / .2);
+}
+.sims-tailwind :is(input, select, textarea):disabled { background-color: var(--ds-surface-muted); color: var(--ds-text-muted); cursor: not-allowed; }
+.sims-tailwind :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--ds-danger); }
+
+/* Ô tìm kiếm: kính lúp căn giữa theo chiều dọc */
+.sims-tailwind .sims-content input[type="search"] {
+  padding-left: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23526077' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 12px 50%;
+  background-size: 18px 18px;
+}
+/* C2/C3 – Ô tìm kiếm có icon dạng <label><span><svg/></span><input/></label> (Sinh viên, Môn học, Giảng viên,
+   Phân bổ) hoặc <label><svg/><input/></label> (Nhập điểm).
+   Nguyên nhân: quy tắc chung `.sims-tailwind .sims-content :is(input...)` (độ ưu tiên cao) đặt padding 12px,
+   đè lên padding chừa chỗ icon của từng trang → icon đè placeholder. Ở Nhập điểm label còn có viền riêng
+   → hai khung lồng nhau. Gom về một cấu trúc: label chỉ làm khung định vị, viền nằm ở input. */
+.sims-tailwind .sims-content label:has(> input):has(> svg.sims-inline-icon, > span > svg.sims-inline-icon) {
+  position: relative; display: flex; align-items: center;
+  min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none;
+}
+.sims-tailwind .sims-content label:has(> input) > :is(svg.sims-inline-icon, span:has(> svg.sims-inline-icon)) {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1;
+  display: grid; place-items: center; width: 18px; height: 18px; margin: 0; padding: 0;
+  color: var(--ds-text-muted); pointer-events: none;
+}
+.sims-tailwind .sims-content label:has(> input) > span:has(> svg.sims-inline-icon) svg { width: 18px; height: 18px; }
+.sims-tailwind .sims-content label:has(> svg.sims-inline-icon, > span > svg.sims-inline-icon) > input {
+  width: 100%; padding-left: 40px !important; background-image: none;
+}
+
+/* C5/C6 – Nhóm mật khẩu ban đầu (form thêm sinh viên / giảng viên): ô nhập + nút cùng một hàng, cùng chiều cao.
+   Nút không co nhỏ hơn nhãn của nó (trước bị bẻ thành "Hiệ / n"); hẹp quá thì cả nhóm xuống hàng gọn. */
+.sims-tailwind :is(.student-password-field, .faculty-password) {
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--ds-space-2); width: 100%; margin-top: 6px;
+}
+.sims-tailwind :is(.student-password-field, .faculty-password) > input { flex: 1 1 180px; min-width: 0; }
+.sims-tailwind :is(.student-password-field, .faculty-password) > button {
+  flex: 0 0 auto; min-height: var(--ds-control-h); padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md);
+  background: var(--ds-surface); color: var(--ds-primary); font: 600 13px/1 var(--sims-font);
+  white-space: nowrap; cursor: pointer;
+  transition: background-color var(--ds-duration-fast) ease-out, border-color var(--ds-duration-fast) ease-out;
+}
+.sims-tailwind :is(.student-password-field, .faculty-password) > button:hover { background: var(--ds-primary-soft); border-color: var(--ds-primary); }
+
+/* C7 – Điểm danh: nhãn nguồn ghi nhận ("Đã ghi nhận", "Tự điểm danh"...) nằm dưới ô ghi chú, không chen vào chiều rộng ô */
+.sims-tailwind .attendance-table .attendance-note { display: block; width: 100%; min-width: 160px; }
+.sims-tailwind .attendance-table [data-attendance-source] { display: block; margin-top: 4px; white-space: nowrap; font-size: 12px; color: var(--ds-text-muted); }
+
+/* C8 – Tiêu đề trang dùng chung thang chữ cho khối tiêu đề kiểu "students-heading" */
+.sims-tailwind .sims-content .students-heading h1 { margin: 6px 0 0; color: var(--ds-text); font-size: var(--sims-font-size-page-title); line-height: var(--sims-line-height-title); font-weight: 800; letter-spacing: var(--sims-letter-spacing-title); }
+
+/* Ô chọn: mũi tên thống nhất */
+:where(.sims-tailwind .sims-content) :where(select:not([multiple])) {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px 16px;
+}
+.sims-tailwind .sims-field label, .sims-tailwind .sims-content label { color: var(--ds-text-secondary); }
+
+/* Nút ẩn/hiện mật khẩu (_Input.cshtml): căn giữa dọc trong ô, 36px, 44px trên điện thoại */
+.sims-password-toggle {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 0; border-radius: var(--ds-radius-md); background: transparent;
+  color: var(--ds-text-muted); cursor: pointer;
+  transition: color var(--ds-duration-fast) ease-out, background-color var(--ds-duration-fast) ease-out;
+}
+.sims-password-toggle:hover { color: var(--ds-primary); background: var(--ds-primary-soft); }
+@media (max-width: 767px) { .sims-password-toggle { width: 44px; height: 44px; right: 0; } }
+
+/* ---------- Icon ---------- */
+.sims-tailwind .sims-nav svg, .sims-tailwind .sims-nav__icon svg { width: var(--ds-icon-md); height: var(--ds-icon-md); stroke-width: var(--ds-icon-stroke); }
+.sims-tailwind :is(button, a, .sims-badge) > svg { vertical-align: middle; flex: none; }
+
+/* ---------- Badge ---------- */
+.sims-tailwind .sims-badge {
+  display: inline-flex; align-items: center; gap: var(--ds-space-1);
+  min-height: 24px; padding: 0 10px;
+  border-radius: var(--ds-radius-full);
+  font: 600 12px/1 var(--sims-font);
+  white-space: nowrap;
+  color: var(--ds-text-secondary); background: var(--ds-surface-muted);
+}
+.sims-tailwind .sims-badge--success { color: var(--ds-success-strong); background: var(--ds-success-soft); }
+.sims-tailwind .sims-badge--warning { color: var(--ds-warning-strong); background: var(--ds-warning-soft); }
+.sims-tailwind .sims-badge--danger  { color: var(--ds-danger-strong);  background: var(--ds-danger-soft); }
+.sims-tailwind .sims-badge--info    { color: var(--ds-info-strong);    background: var(--ds-info-soft); }
+
+/* ---------- Thông báo (toast / alert) ---------- */
+.sims-tailwind :is(.sims-toast, .sims-alert) {
+  display: flex; align-items: flex-start; gap: var(--ds-space-2);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px solid var(--ds-border); border-left-width: 4px;
+  border-radius: var(--ds-radius-md);
+  font: 600 13px/1.45 var(--sims-font);
+  color: var(--ds-text); background: var(--ds-surface);
+}
+.sims-tailwind :is(.sims-toast--success, .sims-alert--success) { color: var(--ds-success-strong); background: var(--ds-success-soft); border-color: var(--ds-success); }
+.sims-tailwind :is(.sims-toast--error, .sims-alert--error)     { color: var(--ds-danger-strong);  background: var(--ds-danger-soft);  border-color: var(--ds-danger); }
+.sims-tailwind :is(.sims-toast--warning, .sims-alert--warning) { color: var(--ds-warning-strong); background: var(--ds-warning-soft); border-color: var(--ds-warning); }
+.sims-tailwind :is(.sims-toast--info, .sims-alert--info)       { color: var(--ds-info-strong);    background: var(--ds-info-soft);    border-color: var(--ds-info); }
+
+/* ---------- Bảng ---------- */
+.sims-tailwind .sims-table-wrap { overflow-x: auto; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-shadow-xs); }
+.sims-tailwind .sims-table th {
+  background: var(--ds-surface-muted); color: var(--ds-text-secondary);
+  font: 700 12px/1.3 var(--sims-font); letter-spacing: .04em; text-transform: uppercase;
+  border-bottom: 1px solid var(--ds-border);
+}
+.sims-tailwind .sims-table td { color: var(--ds-text); border-bottom: 1px solid var(--ds-border); vertical-align: middle; }
+.sims-tailwind .sims-table tbody tr { transition: background-color var(--ds-duration-fast) ease-out; }
+.sims-tailwind .sims-table tbody tr:hover { background: #f8fafc; }
+
+/* Huy hiệu, mã sinh viên, GPA: không ngắt giữa giá trị (D4, C4) */
+.sims-tailwind :is(.sims-badge, .result-status-badge, .at-badge, .curriculum-status) { white-space: nowrap; }
+.sims-tailwind .result-status-badge { flex: none; }
+
+/* C4 – Phân bổ sinh viên: cột MSSV (2) và GPA (5) không ngắt giữa giá trị; bảng đã cuộn ngang trong khung.
+   Email dài trong cột Họ tên được phép ngắt để không đẩy bảng quá rộng. */
+.sims-tailwind .assignment-table :is(th, td):is(:nth-child(2), :nth-child(5)) { white-space: nowrap; }
+.sims-tailwind .assignment-table td:nth-child(3) { overflow-wrap: anywhere; }
+/* Nút trong panel phải ("Xác nhận đưa N sinh viên vào lớp"): xuống dòng có chủ đích thay vì bị cắt chữ */
+.sims-tailwind .assignment-class-panel :is(button, a.sims-button) { white-space: normal; height: auto; min-height: var(--ds-control-h); padding-block: 8px; line-height: 1.3; text-align: center; }
+
+/* C9 – Nhập điểm: <small> mặc định = 80% cỡ chữ cha → trọng số "(10.0%)", thang "(10)", nhãn biểu đồ chỉ còn 10px.
+   Đặt cố định 12px (cỡ chú thích tối thiểu trong token). */
+.sims-tailwind :is(.grade-table th, .grade-student, .grade-chart) small { font-size: 12px; line-height: 1.3; }
+.sims-tailwind .grade-table th small { display: block; white-space: nowrap; }
+
+/* Nhãn nhỏ đặt ngay sau tên trong ô bảng (vd. "Mặc định" ở Quản lý Học kỳ) */
+.sims-tailwind .sims-table td > :is(strong, b) + :is(.sims-kicker, .sims-badge),
+.sims-tailwind table td > :is(strong, b) + .sims-kicker { margin-left: var(--ds-space-2); }
+
+/* ---------- Phân trang ---------- */
+.sims-tailwind .sims-pagination a, .sims-tailwind .sims-pagination span {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; min-height: 36px; padding: 0 var(--ds-space-2);
+  border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md);
+  color: var(--ds-text-secondary); background: var(--ds-surface); font-weight: 600; text-decoration: none;
+  transition: background-color var(--ds-duration-fast) ease-out, border-color var(--ds-duration-fast) ease-out;
+}
+.sims-tailwind .sims-pagination a:hover:not(.is-active, .is-disabled) { background: var(--ds-primary-soft); border-color: var(--ds-primary); color: var(--ds-primary); }
+.sims-tailwind .sims-pagination .is-active { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-text-inverse); }
+
+/* ---------- Hộp thoại ---------- */
+.sims-tailwind dialog {
+  max-width: min(560px, calc(100vw - 32px));
+  padding: var(--ds-space-6);
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-xl);
+  background: var(--ds-surface); color: var(--ds-text); box-shadow: var(--ds-shadow-lg);
+}
+.sims-tailwind dialog::backdrop { background: rgb(15 23 42 / .5); }
+
+/* ---------- Sidebar, header, thanh chọn học kỳ ---------- */
+.sims-tailwind .sims-nav__group, .sims-tailwind .sims-nav-group__label { color: var(--ds-text-label); }
+/* C1 – Tên mục dài ("Nhật ký Hệ thống (Audit Log)"...) bị cắt vì mục menu nowrap + cao cố định 42px.
+   Cho phép xuống tối đa 2 dòng; chiều cao tối thiểu giữ 42px nên mục ngắn không đổi, độ rộng sidebar giữ nguyên. */
+.sims-tailwind .sims-nav .sims-nav__item { height: auto; min-height: var(--sims-nav-item-height); white-space: normal; }
+.sims-tailwind .sims-nav .sims-nav__item > span:not(.sims-nav__icon) { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; padding-block: 2px; }
+.sims-tailwind .sims-nav__item { transition: background-color var(--ds-duration-fast) ease-out, color var(--ds-duration-fast) ease-out; }
+.sims-tailwind .sims-header select { min-height: var(--ds-control-h); border-color: var(--ds-border-strong); }
+
+/* ---------- Header co giãn theo màn hình ---------- */
+.sims-tailwind.sims-role .sims-header {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: var(--ds-space-3);
+  height: auto; min-height: 64px; padding: 10px var(--ds-space-6);
+}
+.sims-tailwind.sims-role .sims-header__identity { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.sims-tailwind.sims-role .sims-breadcrumb { display: flex; align-items: center; gap: var(--ds-space-2); min-width: 0; white-space: nowrap; font-size: 14px; }
+.sims-tailwind.sims-role .sims-breadcrumb :is(span, b) { flex: none; color: var(--ds-text-muted); }
+.sims-tailwind.sims-role .sims-breadcrumb strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ds-text); }
+.sims-tailwind.sims-role .sims-header__actions { display: flex; flex: 0 1 auto; align-items: center; gap: var(--ds-space-2); min-width: 0; width: auto; }
+.sims-tailwind.sims-role .sims-header-semester {
+  display: inline-flex; align-items: center; gap: var(--ds-space-2);
+  min-width: 0; max-width: 300px; width: auto; height: var(--ds-control-h); margin: 0;
+  padding: 0 var(--ds-space-3); border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md);
+}
+.sims-tailwind.sims-role .sims-header-semester select {
+  min-width: 0; max-width: none; width: 100%; min-height: 0; height: 100%; padding: 0 22px 0 0;
+  border: 0; box-shadow: none; background-color: transparent;
+  font-size: 13px; font-weight: 600; text-overflow: ellipsis;
+}
+.sims-tailwind.sims-role .sims-header :is(.sims-icon-button, .sims-mobile-menu) { width: var(--ds-control-h); height: var(--ds-control-h); flex: none; }
+
+/* Laptop nhỏ / máy tính bảng ngang: ẩn tên người dùng, giữ ảnh đại diện */
+@media (max-width: 1199px) {
+  .sims-tailwind.sims-role .sims-profile :is(strong, small, .sims-profile__chevron) { display: none; }
+  .sims-tailwind.sims-role .sims-profile { min-width: 0; padding: 0; border: 0; background: transparent; }
+}
+/* Máy tính bảng dọc: chỉ giữ tên trang trong breadcrumb */
+@media (max-width: 1023px) {
+  .sims-tailwind.sims-role .sims-header { padding: 10px var(--ds-space-4); }
+  .sims-tailwind.sims-role .sims-breadcrumb :is(span, b) { display: none; }
+  .sims-tailwind.sims-role .sims-header-semester { max-width: 270px; }
+}
+/* Điện thoại: tiêu đề một hàng, công cụ một hàng chiếm hết chiều ngang */
+@media (max-width: 767px) {
+  .sims-tailwind.sims-role .sims-header { flex-wrap: wrap; row-gap: var(--ds-space-2); padding: var(--ds-space-2) var(--ds-space-3); }
+  .sims-tailwind.sims-role .sims-header__identity { flex: 1 1 calc(100% - 56px); }
+  .sims-tailwind.sims-role .sims-header__actions {
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--ds-control-h) var(--ds-control-h);
+    width: 100%; flex: 1 1 100%;
+  }
+  .sims-tailwind.sims-role .sims-header-semester { max-width: none; width: 100%; }
+}
+
+/* A3 – Popup chuông thông báo trên điện thoại.
+   Panel vốn absolute + right:0 theo nút chuông (ở giữa hàng công cụ), nên rộng 351px thì tràn ra mép trái (-40px).
+   Dưới 768px: neo panel theo cả header (position: relative) với lề 12px hai bên → luôn nằm trong viewport.
+   Danh sách dài cuộn bên trong; nút chuông vẫn ở chỗ cũ nên bấm lại để đóng vẫn được. */
+@media (max-width: 767px) {
+  .sims-tailwind.sims-role .sims-header { position: relative; }
+  .sims-tailwind.sims-role .sims-notifications-menu { position: static; }
+  .sims-tailwind.sims-role .sims-notifications-menu__panel {
+    position: absolute; left: var(--ds-space-3); right: var(--ds-space-3); top: calc(100% + 4px);
+    width: auto; min-width: 0; max-width: none; z-index: 50;
+    max-height: min(420px, calc(100dvh - 140px)); overflow-y: auto; overscroll-behavior: contain;
+  }
+}
+
+/* Đoạn mô tả/hướng dẫn dưới tiêu đề đã bỏ: không để lại khoảng trống */
+.sims-tailwind .sims-header__identity p { display: none; }
+
+/* ---------- Điện thoại: vùng bấm 44px ---------- */
+@media (max-width: 767px) {
+  .sims-tailwind .sims-pagination a, .sims-tailwind .sims-pagination span { min-width: 44px; min-height: 44px; }
+  .sims-tailwind .sims-button--sm { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sims-tailwind *, .sims-tailwind *::before, .sims-tailwind *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+
+/* Chú thích nhỏ trong thẻ lớp (Đăng ký học phần): <small> 80% → 11.7px; đưa về 12px theo token */
+.sims-tailwind .e1-action small { font-size: 12px; }
+
+/* <small> mặc định = 80% cỡ chữ cha (13–14px → 10.4–11.7px). Giữ tối thiểu 12px theo token chú thích. */
+.sims-tailwind .sims-content small { font-size: max(12px, .8em); }
+
+/* Lịch tuần (3 vai trò) trên màn ≥768px: "Học kỳ" + ‹ Tuần đang xem › + Hôm nay nằm cùng MỘT hàng, căn chung đáy,
+   cùng chiều cao 40px. Trước đây ô Học kỳ xếp chồng phía trên cụm điều hướng (grid dọc, căn phải) nên lệch. */
+@media (min-width: 768px) {
+  .sims-tailwind .schedule-hero { align-items: flex-end; }
+  .sims-tailwind .schedule-controls {
+    display: flex !important; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: var(--ds-space-3) !important;
+  }
+  .sims-tailwind .schedule-controls .semester-picker label { gap: 6px; }
+  .sims-tailwind .schedule-controls .semester-picker select { height: var(--ds-control-h); min-height: var(--ds-control-h); font-size: 13px; border-color: var(--ds-border-strong); border-radius: var(--ds-radius-md); }
+  .sims-tailwind .schedule-controls .week-actions { align-items: flex-end; gap: var(--ds-space-2); }
+  .sims-tailwind .schedule-controls .week-actions > :is(a, button, .sims-button) {
+    height: var(--ds-control-h); min-height: var(--ds-control-h); border-color: var(--ds-border-strong); border-radius: var(--ds-radius-md);
+  }
+  .sims-tailwind .schedule-controls .week-actions > div { align-self: center; padding: 0 var(--ds-space-2); }
+}
+
+/* Logo SIMS mới (/images/brand/sims-logo.png). Ảnh đã có nền bo góc riêng nên khung cũ không tô nền/viền nữa;
+   không lọc màu hay vẽ lại logo bằng CSS. 34px ở sidebar, 56px ở trang đăng nhập. */
+.sims-brand__mark--logo, .sims-brand--inverse .sims-brand__mark--logo {
+  width: 34px; height: 34px; flex: 0 0 34px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.sims-brand__mark--logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sims-brand__mark--login, .sims-brand--inverse .sims-brand__mark--login { width: 56px; height: 56px; flex-basis: 56px; }
+
+/* Điện thoại: chỉ hiện biểu tượng, ẩn chữ "SIMS Portal" đi kèm (vẫn còn trong alt của ảnh cho trình đọc màn hình). */
+@media (max-width: 767px) {
+  .sims-brand:has(.sims-brand__mark--logo) > .sims-brand__text { display: none; }
+}
+
+/* Cỡ logo theo khối chữ bên cạnh: "SIMS Portal" + dòng phụ cao ~46px nên logo 44px là vừa, căn giữa theo chiều dọc.
+   Máy tính bảng/điện thoại 40px; trang đăng nhập giữ 56px, điện thoại 48px. */
+.sims-tailwind .sims-brand:has(.sims-brand__mark--logo) { align-items: center; gap: 12px; }
+.sims-tailwind .sims-brand__mark--logo:not(.sims-brand__mark--login) { width: 44px; height: 44px; flex: 0 0 44px; }
+@media (max-width: 1023px) {
+  .sims-tailwind .sims-brand__mark--logo:not(.sims-brand__mark--login) { width: 40px; height: 40px; flex-basis: 40px; }
+}
+@media (max-width: 767px) {
+  .sims-tailwind .sims-brand__mark--login { width: 48px; height: 48px; flex-basis: 48px; }
+}
+
+/* Ô tìm nhanh trên header (Admin): form GET bao quanh một ô nhập; giữ dáng cũ (icon – ô – Ctrl K), cao 40px.
+   Ô nhập bên trong không có viền/padding riêng để không thành hai khung lồng nhau. */
+.sims-tailwind form.sims-global-search { display: flex; align-items: center; width: 260px; height: var(--ds-control-h); margin: 0; padding: 0; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md); background: var(--ds-surface); }
+.sims-tailwind form.sims-global-search:focus-within { border-color: var(--ds-focus); box-shadow: 0 0 0 3px rgb(37 99 235 / .2); }
+.sims-tailwind .sims-global-search__field { display: flex; align-items: center; gap: 8px; width: 100%; height: 100%; padding: 0 10px; color: var(--ds-text-muted); cursor: text; }
+.sims-tailwind .sims-global-search__field input[type="search"] {
+  flex: 1; min-width: 0; min-height: 0; height: 100%; padding: 0 !important; border: 0; outline: 0; box-shadow: none !important;
+  background: transparent none !important; color: var(--ds-text); font-size: 13px;
+}
+.sims-tailwind .sims-global-search__field kbd { flex: none; padding: 2px 6px; border: 1px solid var(--ds-border); border-radius: 4px; background: var(--ds-surface-muted); color: var(--ds-text-muted); font: 600 11px/1.4 var(--sims-font); }
+@media (max-width: 1199px) { .sims-tailwind form.sims-global-search { width: 200px; } .sims-tailwind .sims-global-search__field kbd { display: none; } }
+@media (max-width: 1023px) { .sims-tailwind form.sims-global-search { display: none; } }
+
+/* Tên trường "SOLARIS UNIVERSITY" ở sidebar (dài hơn "SIMS Portal"): 15px, một dòng, vừa sidebar 256px cạnh logo 44px.
+   Ghi đè cỡ 18px cố định ở page-transitions.css bằng độ ưu tiên cao hơn. */
+body.sims-role.sims-tailwind .sims-sidebar .sims-brand .sims-brand__text strong { font-size: 15px; line-height: 20px; letter-spacing: .03em; white-space: nowrap; }
+body.sims-role.sims-tailwind .sims-sidebar .sims-brand .sims-brand__text { min-width: 0; }
+
+/* Page-level notice shown by the layout (e.g. access denied) keeps a gap above the page heading. */
+.sims-tailwind .sims-content > .sims-alert{margin-bottom:16px}
+
+/* Student form: the username mirrors the student ID and cannot be typed, so it looks read-only. */
+.sims-tailwind #studentUsername[readonly]{background:var(--ds-surface-subtle,#f1f5f9);color:var(--ds-text-muted,#475569);cursor:default}
+
+/* Teacher attendance: keep the Absence rate column wide enough so its header and value never break letter by letter. */
+.attendance-table th, .attendance-table td { word-break: normal; overflow-wrap: normal; }
+.attendance-table th:nth-child(2), .attendance-table td:nth-child(2) { min-width: 104px; white-space: nowrap; text-align: center; }
+
+/* Teacher assignments: note shown instead of Delete while grades are locked. */
+.assignment-locked-note { margin: 8px 0 12px; font-size: 13px; color: #8a5a00; }

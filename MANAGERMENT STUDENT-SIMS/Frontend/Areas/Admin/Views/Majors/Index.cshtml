@@ -1,0 +1,192 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Areas.Admin.Controllers.MajorsController.MajorPageViewModel
+@using MANAGERMENT_STUDENT_SIMS.Services
+@{
+    ViewData["Title"] = "Major Management";
+    ViewData["Subtitle"] = "Majors, programs and prerequisites";
+    var selected = Model.Selected;
+    var graphJson = selected is null ? "{}" : System.Text.Json.JsonSerializer.Serialize(
+        selected.Courses.ToDictionary(x => x.Entry.CourseCode, x => x.Prerequisites));
+}
+<link rel="stylesheet" href="~/css/faculties.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/majors.css" asp-append-version="true" />
+@if(TempData["Error"] is string error){<div class="sims-toast sims-toast--error">@error</div>}
+@if(TempData["Success"] is string success){<div class="sims-toast sims-toast--success">@success</div>}
+<section class="students-heading"><div><h1>Major Management</h1><span class="sims-kicker sims-kicker--blue">@Model.Majors.Count(x => x.Major is not null) majors</span></div><div class="students-heading__actions"><button class="sims-button sims-button--primary" type="button" data-major-create>＋ Add major</button></div></section>
+
+<section class="students-panel">
+<div class="faculty-table-wrap"><table><thead><tr><th>Code</th><th>Major name</th><th>Student</th><th>Courses in program</th><th></th></tr></thead><tbody>
+@foreach(var row in Model.Majors)
+{
+    var isSelected = row.Major is not null && selected is not null && row.Major.Id == selected.Major.Id;
+    <tr class="major-row @(isSelected ? "is-selected" : "")">
+        <td><strong>@(row.Major?.Code ?? "—")</strong></td>
+        <td>@row.Name@if(isSelected){<span class="sims-badge sims-badge--info major-tag">Viewing</span>}else if(row.Major is null){<span class="sims-badge sims-badge--warning major-tag">Not created</span>}</td>
+        <td>@row.StudentCount</td>
+        <td>@(row.Major is null ? "—" : row.CourseCount.ToString())</td>
+        <td class="major-actions">
+            @if(row.Major is not null)
+            {
+                <div class="major-row-actions">
+                    <a class="faculty-link" asp-action="Index" asp-route-major="@row.Major.Code">View program ›</a>
+                    <button type="button" class="faculty-link" data-major-edit data-code="@row.Major.Code" data-name="@row.Major.Name" data-students="@row.StudentCount">Edit</button>
+                    <form asp-action="Delete" method="post" data-confirm="Delete major @row.Major.Code - @row.Name? Program @row.CourseCount courses and their major prerequisites will be deleted. Profiles @row.StudentCount students are kept and fall back to the general prerequisites.">@Html.AntiForgeryToken()<input type="hidden" name="code" value="@row.Major.Code" /><button class="faculty-link major-danger">Delete</button></form>
+                </div>
+            }
+            else{<button type="button" class="faculty-link" data-major-create data-name="@row.Name">Create major ›</button>}
+        </td>
+    </tr>
+}
+</tbody></table>@if(Model.Majors.Count==0){<p class="faculty-empty">No majors yet.</p>}</div>
+</section>
+
+@if(selected is not null)
+{
+<section class="students-panel major-detail">
+    <header class="major-detail__head">
+        <div><h2>@selected.Major.Code — @selected.Major.Name</h2><p>@selected.StudentCount students · @selected.Courses.Count courses in the program · @selected.Courses.Sum(x => x.Course?.TotalCredits ?? 0) credits</p></div>
+        <div class="major-detail__actions">
+            <button class="sims-button sims-button--secondary" type="button" data-major-edit data-code="@selected.Major.Code" data-name="@selected.Major.Name" data-students="@selected.StudentCount">Edit major</button>
+            <button class="sims-button sims-button--primary" type="button" data-add-courses disabled="@(selected.AvailableCourses.Count==0)">＋ Add courses to program</button>
+        </div>
+    </header>
+    <div class="faculty-table-wrap"><table><thead><tr><th>Course code</th><th>Course name</th><th>Credits</th><th>Prerequisites</th><th></th></tr></thead><tbody>
+    @foreach(var row in selected.Courses)
+    {
+        <tr>
+            <td><strong>@row.Entry.CourseCode</strong></td>
+            <td>@(row.Course?.NameVi ?? "(is no longer in the catalog)")</td>
+            <td>@(row.Course?.TotalCredits.ToString() ?? "—")</td>
+            <td><div class="course-prereq-line">@if(row.Prerequisites.Count==0){<span class="major-prereq-name">@selected.Major.Name</span><span class="course-none">(no prerequisites)</span>}else{<span class="major-prereq-name">@selected.Major.Name:</span>foreach(var code in row.Prerequisites){<span class="sims-badge sims-badge--info major-chip">@code</span>}}</div></td>
+            <td><div class="major-row-actions">
+                <button type="button" class="faculty-link" data-prereq-edit data-course="@row.Entry.CourseCode" data-name="@(row.Course?.NameVi ?? row.Entry.CourseCode)">Set prerequisites ›</button>
+                <form asp-action="RemoveCourse" method="post" data-confirm="Remove @row.Entry.CourseCode from the program @selected.Major.Code?">@Html.AntiForgeryToken()<input type="hidden" name="majorCode" value="@selected.Major.Code" /><input type="hidden" name="courseCode" value="@row.Entry.CourseCode" /><button class="faculty-link major-danger">Remove</button></form>
+            </div></td>
+        </tr>
+    }
+    </tbody></table>@if(selected.Courses.Count==0){<p class="faculty-empty">The program has no courses yet. Click “＋ Add courses to program” to choose courses.</p>}</div>
+</section>
+
+<dialog id="add-courses" class="faculty-dialog"><form asp-action="AddCourses" method="post">@Html.AntiForgeryToken()<input type="hidden" name="majorCode" value="@selected.Major.Code" />
+    <header><h2>Add courses to @selected.Major.Code</h2><button type="button" data-dialog-close="add-courses">×</button></header>
+    <p class="major-dialog-note">Select one or more courses from the Course Catalog. Courses already in the program are not shown here.</p>
+    <div class="major-dialog-tools"><input type="search" placeholder="Search course code or name..." data-course-filter aria-label="Search courses" /><label><input type="checkbox" data-check-all /> Select all</label></div>
+    <div class="major-check-list">
+        @foreach(var course in selected.AvailableCourses)
+        {
+            <label class="major-check" data-course-option data-search="@($"{course.CourseCode} {course.NameVi} {course.NameEn}".ToLowerInvariant())"><input type="checkbox" name="courseCodes" value="@course.CourseCode" /><strong>@course.CourseCode</strong><span>@course.NameVi</span><small>@course.TotalCredits TC</small></label>
+        }
+    </div>
+    <footer class="major-dialog-footer"><span data-selected-count>0 courses selected</span><button class="sims-button sims-button--primary" data-add-submit disabled>Add selected courses</button></footer>
+</form></dialog>
+
+<dialog id="prereq-dialog" class="faculty-dialog"><form asp-action="SetPrerequisites" method="post">@Html.AntiForgeryToken()<input type="hidden" name="majorCode" value="@selected.Major.Code" /><input type="hidden" name="courseCode" data-prereq-course />
+    <header><h2 data-prereq-title>Set prerequisites</h2><button type="button" data-dialog-close="prereq-dialog">×</button></header>
+    <p class="major-dialog-note">Choose one or more courses in the program @selected.Major.Code. Courses that would create a cycle are hidden.</p>
+    <div class="major-check-list">
+        @foreach(var row in selected.Courses)
+        {
+            <label class="major-check" data-prereq-option="@row.Entry.CourseCode"><input type="checkbox" name="prerequisites" value="@row.Entry.CourseCode" /><strong>@row.Entry.CourseCode</strong><span>@(row.Course?.NameVi ?? "")</span></label>
+        }
+    </div>
+    <p class="faculty-empty" data-prereq-empty hidden>No course can be a prerequisite for this course.</p>
+    <footer class="major-dialog-footer"><span>Clear all for a course with no prerequisites.</span><button class="sims-button sims-button--primary">Save prerequisites</button></footer>
+</form></dialog>
+
+}
+
+<dialog id="major-edit" class="faculty-dialog"><form asp-action="Edit" method="post">@Html.AntiForgeryToken()<input type="hidden" name="originalCode" data-edit-original />
+    <header><h2>Edit major</h2><button type="button" data-dialog-close="major-edit">×</button></header>
+    <div class="faculty-form"><label>Major code<input name="code" data-edit-code required maxlength="10" pattern="[A-Za-z0-9]{2,10}" /></label><label>Major name<input name="name" data-edit-name required maxlength="100" /></label></div>
+    <p class="major-dialog-note" data-edit-note hidden></p>
+    <footer class="major-dialog-footer"><span></span><button class="sims-button sims-button--primary">Save changes</button></footer>
+</form></dialog>
+
+<dialog id="major-create" class="faculty-dialog"><form asp-action="Create" method="post">@Html.AntiForgeryToken()
+    <header><h2>Add major</h2><button type="button" data-dialog-close="major-create">×</button></header>
+    <div class="faculty-form"><label>Major code<input name="code" required maxlength="10" pattern="[A-Za-z0-9]{2,10}" placeholder="VD: KTPM" /></label><label>Major name<input name="name" data-create-name required maxlength="100" placeholder="e.g. Software Engineering" /></label></div>
+    <p class="major-dialog-note">The name must exactly match the major recorded in student profiles so students are linked to the major. Use a short major code, not a course code.</p>
+    <footer class="major-dialog-footer"><span></span><button class="sims-button sims-button--primary">Create major</button></footer>
+</form></dialog>
+
+@section Scripts{<script>
+(() => {
+  document.querySelectorAll('[data-dialog-close]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.dialogClose)?.close()));
+
+  const create = document.getElementById('major-create');
+  document.querySelectorAll('[data-major-create]').forEach(b => b.addEventListener('click', () => {
+    create.querySelector('form').reset();
+    create.querySelector('[data-create-name]').value = b.dataset.name || '';
+    create.showModal();
+  }));
+
+  const edit = document.getElementById('major-edit');
+  document.querySelectorAll('[data-major-edit]').forEach(b => b.addEventListener('click', () => {
+    const count = Number(b.dataset.students);
+    edit.querySelector('[data-edit-original]').value = b.dataset.code;
+    edit.querySelector('[data-edit-code]').value = b.dataset.code;
+    edit.querySelector('[data-edit-name]').value = b.dataset.name;
+    const note = edit.querySelector('[data-edit-note]');
+    note.textContent = count > 0 ? `If renamed, the major in the profiles of ${count} students will be updated to the new name.` : '';
+    note.hidden = count === 0;
+    edit.showModal();
+  }));
+  document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
+    if (!confirm(f.dataset.confirm)) e.preventDefault();
+  }));
+
+  // Add several courses at once.
+  const add = document.getElementById('add-courses');
+  if (add) {
+    const options = [...add.querySelectorAll('[data-course-option]')];
+    const filter = add.querySelector('[data-course-filter]');
+    const all = add.querySelector('[data-check-all]');
+    const visible = () => options.filter(o => o.style.display !== 'none');
+    const refresh = () => {
+      const count = options.filter(o => o.querySelector('input').checked).length;
+      add.querySelector('[data-selected-count]').textContent = `Selected ${count} courses`;
+      add.querySelector('[data-add-submit]').disabled = count === 0;
+      const shown = visible();
+      all.checked = shown.length > 0 && shown.every(o => o.querySelector('input').checked);
+    };
+    filter.addEventListener('input', () => {
+      const term = filter.value.trim().toLowerCase();
+      options.forEach(o => o.style.display = !term || o.dataset.search.includes(term) ? 'flex' : 'none');
+      refresh();
+    });
+    all.addEventListener('change', () => { visible().forEach(o => o.querySelector('input').checked = all.checked); refresh(); });
+    options.forEach(o => o.querySelector('input').addEventListener('change', refresh));
+    document.querySelector('[data-add-courses]')?.addEventListener('click', () => {
+      add.querySelector('form').reset();
+      options.forEach(o => o.style.display = 'flex');
+      refresh();
+      add.showModal();
+      filter.focus();
+    });
+  }
+
+  // Course -> its prerequisites in this major; an option is hidden when choosing it would close a cycle.
+  const graph = @Html.Raw(graphJson);
+  const reaches = (from, target, seen = new Set()) => {
+    if (from === target) return true;
+    if (seen.has(from)) return false;
+    seen.add(from);
+    return (graph[from] || []).some(next => reaches(next, target, seen));
+  };
+  const dialog = document.getElementById('prereq-dialog');
+  document.querySelectorAll('[data-prereq-edit]').forEach(b => b.addEventListener('click', () => {
+    const course = b.dataset.course, current = graph[course] || [];
+    dialog.querySelector('[data-prereq-course]').value = course;
+    dialog.querySelector('[data-prereq-title]').textContent = `Prerequisites of ${course} — ${b.dataset.name}`;
+    let shown = 0;
+    dialog.querySelectorAll('[data-prereq-option]').forEach(label => {
+      const code = label.dataset.prereqOption, box = label.querySelector('input');
+      const blocked = code === course || reaches(code, course);
+      label.style.display = blocked ? 'none' : 'flex'; box.disabled = blocked;
+      box.checked = !blocked && current.includes(code);
+      if (!blocked) shown++;
+    });
+    dialog.querySelector('[data-prereq-empty]').hidden = shown > 0;
+    dialog.showModal();
+  }));
+})();
+</script>}

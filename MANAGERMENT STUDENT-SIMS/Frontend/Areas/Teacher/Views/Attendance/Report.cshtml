@@ -1,0 +1,65 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.ClassReportViewModel?
+@using MANAGERMENT_STUDENT_SIMS.Models
+@using System.Globalization
+@{
+    ViewData["Title"] = "Class Reports & Statistics";
+    ViewData["Subtitle"] = "Attendance, grades, assignments and students needing attention";
+    var classes = ViewBag.Classes as IReadOnlyList<ClassSection> ?? [];
+}
+<link rel="stylesheet" href="~/css/attendance-report.css" asp-append-version="true" />
+<section class="attendance-report-head"><div><span class="sims-kicker sims-kicker--blue">TEACHING WORKSPACE</span><h1>Class Reports & Statistics</h1></div></section>
+@if (classes.Count == 0) { <div class="teacher-empty"><strong>No class sections yet</strong><span>This account has not been assigned any class.</span></div> }
+else
+{
+    <form method="get" class="attendance-report-selector"><label for="report-section">Class section</label><select id="report-section" name="sectionCode" onchange="this.form.submit()">@foreach (var cls in classes) { <option value="@cls.SectionCode" selected="@(cls.SectionCode == Model?.Section.SectionCode)">@cls.SectionCode · @cls.CourseCode</option> }</select></form>
+    @if (Model is not null)
+    {
+        <section class="attendance-report-card" id="chuyen-can"><header><div><span class="report-section-label">01 · ATTENDANCE</span><h2>@Model.Section.SectionCode · @Model.CourseName</h2></div><a class="sims-button sims-button--secondary" asp-action="ExportReport" asp-route-sectionCode="@Model.Section.SectionCode">Export attendance CSV</a></header>
+            <p class="report-note">Absence rate counts only sessions with attendance records. Warning above 20%.</p>
+            @if (Model.AttendanceRows.Count == 0) { <div class="teacher-empty">The class has no registered students.</div> }
+            else
+            {
+                <div class="attendance-report-table"><table><thead><tr><th>MSSV</th><th>Full name</th><th>Present</th><th>Late</th><th>Excused absence</th><th>Unexcused</th><th>Total absences</th><th>Absence rate</th></tr></thead><tbody>
+                @foreach (var row in Model.AttendanceRows)
+                {
+                    <tr class="@(row.AbsenceRate > 20 ? "is-warning" : "")"><td>@row.Student.StudentCode</td><td><strong>@row.Student.FullName</strong></td><td>@row.Present</td><td>@row.Late</td><td>@row.Excused</td><td>@row.Absent</td><td>@(row.Excused + row.Absent)</td><td><span class="attendance-report-rate">@row.AbsenceRate.ToString("0.#")%</span>@if (row.AbsenceRate > 20) { <small>Warning above 20%</small> }</td></tr>
+                }
+                </tbody></table></div>
+            }
+        </section>
+        <section class="attendance-report-card" id="diem"><header><div><span class="report-section-label">02 · GRADES</span><h2>Course results</h2></div><a class="sims-button sims-button--secondary" asp-action="ExportGradesReport" asp-route-sectionCode="@Model.Section.SectionCode">Export grades CSV</a></header>
+            <p class="report-note">Statistics on @Model.EnteredGradeCount students with grades, including drafts. Pass when the 10-point total is 4.0 or higher.</p>
+            <div class="report-kpis"><article><small>AVERAGE SCORE</small><strong>@(Model.AverageGrade?.ToString("0.00") ?? "—")</strong></article><article><small>HIGHEST</small><strong>@(Model.HighestGrade?.ToString("0.00") ?? "—")</strong></article><article><small>LOWEST</small><strong>@(Model.LowestGrade?.ToString("0.00") ?? "—")</strong></article><article><small>PASS RATE</small><strong>@(Model.PassRate?.ToString("0.#") ?? "—")@(Model.PassRate.HasValue ? "%" : "")</strong></article></div>
+            @if (Model.EnteredGradeCount == 0) { <p class="report-empty">No grade data yet.</p> }
+            else
+            {
+                <div class="report-chart" role="img" aria-label="Distribution of 10-point totals">@foreach (var bar in Model.GradeDistribution) { <div class="report-chart__bar"><strong>@bar.Count</strong><svg viewBox="0 0 44 100" preserveAspectRatio="none" aria-hidden="true"><rect x="3" y="@bar.TopPercent.ToString(CultureInfo.InvariantCulture)" width="38" height="@bar.HeightPercent.ToString(CultureInfo.InvariantCulture)" rx="3" /></svg><span>@bar.Label</span></div> }</div>
+            }
+            @if (Model.GradeRows.Count > 0)
+            {
+                <div class="attendance-report-table"><table><thead><tr><th>MSSV</th><th>Full name</th><th>Total (10-pt)</th><th>Letter grade</th><th>Status</th></tr></thead><tbody>
+                @foreach (var row in Model.GradeRows) { <tr><td>@row.Student.StudentCode</td><td>@row.Student.FullName</td><td>@(row.ScoreTotal10?.ToString("0.##") ?? "—")</td><td>@(string.IsNullOrEmpty(row.LetterGrade) ? "—" : row.LetterGrade)</td><td><span class="report-status @(row.Status == "Locked" ? "is-locked" : "")">@row.Status</span></td></tr> }
+                </tbody></table></div>
+            }
+        </section>
+        <section class="attendance-report-card" id="bai-tap"><header><div><span class="report-section-label">03 · ASSIGNMENTS</span><h2>Submission status</h2></div><a class="sims-button sims-button--secondary" asp-action="ExportAssignmentsReport" asp-route-sectionCode="@Model.Section.SectionCode">Export assignments CSV</a></header>
+            @if (Model.AssignmentRows.Count == 0) { <p class="report-empty">No assignment data yet.</p> }
+            else
+            {
+                <div class="attendance-report-table"><table><thead><tr><th>Assignment</th><th>Due date</th><th>Submitted</th><th>Submission rate</th><th>Late</th><th>Average score</th></tr></thead><tbody>
+                @foreach (var row in Model.AssignmentRows) { <tr><td><strong>@row.Assignment.Title</strong></td><td>@row.Assignment.DueAt.ToString("dd/MM/yyyy HH:mm")</td><td>@row.SubmittedCount / @Model.AttendanceRows.Count</td><td>@row.SubmissionRate.ToString("0.#")%</td><td>@row.LateCount</td><td>@(row.AverageScore?.ToString("0.##") ?? "No grade yet")</td></tr> }
+                </tbody></table></div>
+            }
+        </section>
+        <section class="attendance-report-card" id="can-chu-y"><header><div><span class="report-section-label">04 · STUDENTS NEEDING ATTENTION</span><h2>@Model.AttentionRows.Count students need attention</h2></div><a class="sims-button sims-button--secondary" asp-action="ExportAttentionReport" asp-route-sectionCode="@Model.Section.SectionCode">Export list to CSV</a></header>
+            <p class="report-note">Warning criteria: absence above 20%, total grade below 4.0 or 2+ missing assignments.</p>
+            @if (Model.AttentionRows.Count == 0) { <p class="report-empty">No students need attention.</p> }
+            else
+            {
+                <div class="attendance-report-table"><table><thead><tr><th>MSSV</th><th>Full name</th><th>Reason</th></tr></thead><tbody>
+                @foreach (var row in Model.AttentionRows) { <tr class="is-warning"><td>@row.Student.StudentCode</td><td><strong>@row.Student.FullName</strong></td><td>@string.Join("; ", row.Reasons)</td></tr> }
+                </tbody></table></div>
+            }
+        </section>
+    }
+}

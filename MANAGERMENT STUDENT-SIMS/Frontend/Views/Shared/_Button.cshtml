@@ -1,0 +1,5 @@
+@model ButtonViewModel
+<button type="@Model.Type" class="sims-button sims-button--@Model.Variant @Model.CssClass tw:inline-flex tw:items-center tw:justify-center tw:gap-2">
+    @if (!string.IsNullOrWhiteSpace(Model.Icon)) { <span aria-hidden="true">@Model.Icon</span> }
+    <span>@Model.Text</span>
+</button>

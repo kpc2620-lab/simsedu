@@ -1,0 +1,11 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel?
+@{
+    ViewData["Title"] = "Full Transcript";
+    ViewData["Subtitle"] = "Student Grade Lookup";
+    ViewData["ResultsArea"] = "Admin";
+    ViewData["SearchAction"] = "Transcript";
+}
+<link rel="stylesheet" href="~/css/results.css" asp-append-version="true" />
+<partial name="_ResultsStudentSearch" />
+@if (Model is not null) { <partial name="_TranscriptContent" model="Model" /> }
+else { <div class="result-empty">Pick a student to view the full transcript.</div> }

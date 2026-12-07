@@ -1,0 +1,9 @@
+﻿@model TeacherClassRosterViewModel
+@{
+    ViewData["Title"] = $"Class list {Model.Class.Section.SectionCode}";
+    ViewData["Subtitle"] = Model.Class.Course.NameVi;
+}
+<section class="teacher-roster">
+    <header><div><span class="sims-kicker sims-kicker--blue">CLASS LIST</span><h2>@Model.Class.Course.NameVi</h2><p>@Model.Class.Section.SectionCode · @Model.Class.Section.Room · @Model.Students.Count students</p></div><a class="sims-button sims-button--secondary" asp-action="Index">← Back</a></header>
+    <table class="students-table"><thead><tr><th>Student ID</th><th>Full name</th><th>Lock</th><th>Major</th><th>Email</th></tr></thead><tbody>@if (Model.Students.Count == 0) { <tr><td colspan="5" class="sims-table__empty">No students in the class yet.</td></tr> }@foreach (var student in Model.Students) { <tr><td><strong class="student-code">@student.StudentCode</strong></td><td>@student.FullName</td><td>@student.Cohort</td><td>@student.Major</td><td>@student.Email</td></tr> }</tbody></table>
+</section>

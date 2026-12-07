@@ -1,0 +1,85 @@
+﻿@model LoginViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = null;
+    var usernameError = ViewData.ModelState[nameof(Model.Username)]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var passwordError = ViewData.ModelState[nameof(Model.Password)]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var generalError = ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage ?? TempData["LoginError"] as string;
+    var usernameInput = new InputViewModel { Name = nameof(Model.Username), Label = "Username *", Value = Model.Username, Placeholder = "e.g. SV2026001 or GV001", Autocomplete = "username", Icon = "user", Error = usernameError };
+    var passwordInput = new InputViewModel { Name = nameof(Model.Password), Label = "Password *", Type = "password", Placeholder = "Enter password", Autocomplete = "current-password", Icon = "lock", Error = passwordError };
+    var loginButton = new ButtonViewModel { Text = "Sign in", Type = "submit", Variant = "primary", CssClass = "sims-button--block" };
+    // The Google button is active only when ClientId/ClientSecret are configured (user-secrets).
+    var googleEnabled = !string.IsNullOrWhiteSpace(Configuration["Authentication:Google:ClientId"])
+        && !string.IsNullOrWhiteSpace(Configuration["Authentication:Google:ClientSecret"]);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <partial name="_Favicons" />
+    <title>Sign In - SIMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/responsive.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+</head>
+<body class="sims-login-page sims-login-page--portal sims-tailwind tw:antialiased">
+    <main class="sims-login-shell">
+        @* Panel trái: nền xanh nhạt cùng tông ảnh, chữ phía trên, ảnh lấp phần dưới (login.css). Ẩn dưới 1024px. *@
+        <aside class="sims-login-brand sims-login-brand--light tw:hidden tw:lg:flex">
+            <div class="sims-login-brand__top">
+                <div class="sims-login-brandline">
+                    <img src="~/images/brand/sims-logo.png" alt="SIMS logo" width="56" height="56" asp-append-version="true" />
+                    <strong class="sims-login-name">SIMS</strong>
+                </div>
+                <div class="sims-login-copy">
+                    <h1>Academic Portal</h1>
+                </div>
+            </div>
+            <img class="sims-login-hero tw:pointer-events-none tw:select-none tw:object-cover tw:object-bottom"
+                 src="~/images/login/hero-illustration.png" alt="Students and a lecturer working together at a computer" width="1242" height="1266" loading="eager" asp-append-version="true" />
+        </aside>
+
+        <section class="sims-login-main">
+            <div class="sims-login-card">
+                <div class="sims-login-card__heading">
+                    <span class="sims-kicker sims-kicker--blue">ACCOUNT SIGN-IN</span>
+                    <h2>Sign in</h2>
+                    <p>Sign in with the account provided by the school.</p>
+                </div>
+
+                @if (TempData["LoginNotice"] is string notice) { <div class="sims-toast sims-toast--success">@notice</div> }
+                @if (!string.IsNullOrWhiteSpace(generalError)) { <div class="sims-alert sims-alert--error">@generalError</div> }
+
+                <form asp-action="GoogleLogin" method="post">
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="login-google" disabled="@(!googleEnabled)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.2c0-.7-.07-1.37-.18-2H12v3.8h5.24a4.5 4.5 0 0 1-1.94 2.95v2.46h3.14c1.84-1.7 2.91-4.2 2.91-7.21Z"/><path fill="#34A853" d="M12 21.5c2.63 0 4.84-.87 6.44-2.36l-3.14-2.46c-.87.58-1.98.93-3.3.93a5.94 5.94 0 0 1-5.57-4.12H3.2v2.54A9.73 9.73 0 0 0 12 21.5Z"/><path fill="#FBBC05" d="M6.43 13.49a6.07 6.07 0 0 1 0-3.98V6.97H3.2a9.74 9.74 0 0 0 0 9.06l3.23-2.54Z"/><path fill="#EA4335" d="M12 5.39c1.43 0 2.7.49 3.71 1.45l2.78-2.78A9.38 9.38 0 0 0 12 1.5a9.73 9.73 0 0 0-8.8 5.47l3.23 2.54A5.94 5.94 0 0 1 12 5.39Z"/></svg>
+                        Sign in with Google
+                    </button>
+                    <p class="login-note">@(googleEnabled ? "Use the email you gave the Academic Office when your account was created." : "Google sign-in is waiting to be configured.")</p>
+                </form>
+
+                <div class="login-divider">or use your school account</div>
+
+                <form asp-action="Login" method="post" class="sims-login-form">
+                    <input asp-for="ReturnUrl" type="hidden" />
+                    <partial name="_Input" model="usernameInput" />
+                    <partial name="_Input" model="passwordInput" />
+                    <div class="sims-login-options" style="justify-content:flex-end"><a asp-action="ForgotPassword">Forgot password?</a></div>
+                    <partial name="_Button" model="loginButton" />
+                </form>
+            </div>
+            <footer class="sims-login-footer" style="justify-content:center;text-align:center">
+                <small>© @DateTime.Now.Year SIMS · Academic Office</small>
+            </footer>
+        </section>
+    </main>
+</body>
+</html>

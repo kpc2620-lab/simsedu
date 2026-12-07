@@ -1,0 +1,12 @@
+{
+  "name": "sims-portal-frontend",
+  "private": true,
+  "scripts": {
+    "css:build": "node ./node_modules/@tailwindcss/cli/dist/index.mjs -i ./Frontend/Styles/app.css -o ./Frontend/wwwroot/css/tailwind.css --minify",
+    "css:watch": "node ./node_modules/@tailwindcss/cli/dist/index.mjs -i ./Frontend/Styles/app.css -o ./Frontend/wwwroot/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

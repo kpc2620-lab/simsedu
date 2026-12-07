@@ -1,0 +1,98 @@
+﻿@model TeacherAttendanceViewModel
+@{
+    ViewData["Title"] = "Attendance & Participation";
+    ViewData["Subtitle"] = "Record and track attendance for each session";
+    var isAdminReadOnly = User.IsInRole("Admin");
+}
+@if (TempData["Success"] is string success) { <div class="sims-toast sims-toast--success"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> @success</div> }
+@if (TempData["Error"] is string error) { <div class="sims-toast sims-toast--error">! @error</div> }
+
+<section class="attendance-heading">
+    <div><span class="sims-kicker sims-kicker--blue">SESSION MANAGEMENT</span><h2>Class Attendance</h2></div>
+    @if (Model.SelectedClass is not null)
+    {
+        @if (isAdminReadOnly)
+        {
+            <span class="sims-button sims-button--secondary sims-readonly-control" aria-disabled="true" title="Admin has view-only access"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg> Export CSV</span>
+        }
+        else
+        {
+            <a class="sims-button sims-button--secondary" asp-action="Export" asp-route-sectionCode="@Model.SelectedClass.SectionCode" asp-route-sessionNo="@Model.SessionNo"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg> Export CSV</a>
+        }
+    }
+</section>
+
+<form method="get" class="attendance-selector">
+    <label>Class section<select name="sectionCode" onchange="this.form.submit()">@foreach (var item in Model.Classes) { <option value="@item.SectionCode" selected="@(item.SectionCode == Model.SelectedClass?.SectionCode)">@item.SectionCode · @item.CourseCode</option> }</select></label>
+    <label>Session<select name="sessionNo" onchange="this.form.submit()">@for (var session = 1; session <= Model.PlannedSessions; session++) { <option value="@session" selected="@(session == Model.SessionNo)">Session @session / @Model.PlannedSessions</option> }</select></label>
+    @if (Model.SelectedClass is not null) { <div><span>@Model.Course?.NameVi</span><strong>@Model.SelectedClass.Room · Day @Model.SelectedClass.DayOfWeek, period @Model.SelectedClass.StartPeriod–@Model.SelectedClass.EndPeriod</strong></div> }
+    @if (Model.IsLocked) { <span class="attendance-lock">🔒 Session finalized</span> }
+</form>
+
+@if (Model.SelectedClass is not null && !Model.IsLocked)
+{
+    <section class="attendance-code-panel" data-attendance-live data-status-url="@Url.Action("CodeStatus", new { sectionCode = Model.SelectedClass.SectionCode, sessionNo = Model.SessionNo })">
+        <div><h3>Code attendance · Session @Model.SessionNo</h3><p>The code is valid for 10 minutes. Late after 15 minutes from the start of the period.</p></div>
+        @if (Model.ActiveSession is null)
+        {
+            <form asp-action="OpenCode" method="post">@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@Model.SelectedClass.SectionCode" /><input type="hidden" name="sessionNo" value="@Model.SessionNo" /><button class="sims-button sims-button--primary" type="submit">Open code attendance</button></form>
+        }
+        else
+        {
+            <div class="attendance-code-value">@Model.ActiveSession.Code</div>
+            <div><strong data-attendance-countdown data-expires="@Model.ActiveSession.ExpiresAt.ToString("O")">--:--</strong> · <strong data-self-count>@Model.Students.Count(x => x.Source == "Student")</strong> students entered the code</div>
+            <form asp-action="CloseCode" method="post">@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@Model.SelectedClass.SectionCode" /><input type="hidden" name="sessionNo" value="@Model.SessionNo" /><button class="sims-button sims-button--secondary" type="submit">Close session</button></form>
+        }
+    </section>
+}
+
+<section class="attendance-stats">
+    <article class="is-green"><i><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></i><span><small>PRESENT TODAY</small><strong data-stat-present>@Model.PresentCount</strong></span></article>
+    <article class="is-amber"><i><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><span><small>LATE</small><strong data-stat-late>@Model.LateCount</strong></span></article>
+    <article class="is-red"><i>!</i><span><small>ABSENT</small><strong data-stat-absent>@Model.AbsentCount</strong></span></article>
+    <article class="is-blue"><i>◉</i><span><small>ATTENDANCE RATE</small><strong><b data-stat-rate>@Model.AttendanceRate.ToString("0.#")</b>%</strong></span></article>
+</section>
+
+@if (Model.SelectedClass is null)
+{
+    <section class="teacher-empty"><strong>No assigned class sections</strong><span>This account has no classes to take attendance for.</span></section>
+}
+else
+{
+    <form asp-action="Save" method="post" id="attendanceForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="SectionCode" value="@Model.SelectedClass.SectionCode" />
+        <input type="hidden" name="SessionNo" value="@Model.SessionNo" />
+        <div class="attendance-layout">
+            <section class="attendance-panel">
+                <header><div><h3>Student list</h3><span>@Model.Students.Count students · Session @Model.SessionNo</span></div><button type="button" class="sims-button sims-button--secondary" data-mark-all disabled="@(Model.IsLocked || isAdminReadOnly)"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Mark all present</button></header>
+                <div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>Student</th><th>Absence rate</th><th>Session status</th><th>Notes</th></tr></thead><tbody>
+                @for (var i = 0; i < Model.Students.Count; i++)
+                {
+                    var student = Model.Students[i];
+                    <tr class="@(student.IsWarning ? "is-warning" : "")" data-enrollment-id="@student.EnrollmentId">
+                        <td><input type="hidden" name="Entries[@i].EnrollmentId" value="@student.EnrollmentId" /><div class="attendance-person"><span>@student.FullName.Trim()[0]</span><div><strong>@student.FullName</strong><small>@student.StudentCode</small></div>@if (student.IsWarning) { <em title="Absence rate above 20%">!</em> }</div></td>
+                        <td><strong>@student.AbsenceRate.ToString("0.#")%</strong></td>
+                        <td><div class="attendance-options">
+                            <label class="is-present"><input type="radio" name="Entries[@i].Status" value="Present" checked="@(student.HasRecord && student.Status == AttendanceStatus.Present)" disabled="@(Model.IsLocked || isAdminReadOnly)" /><span>Present</span></label>
+                            <label class="is-late"><input type="radio" name="Entries[@i].Status" value="Late" checked="@(student.Status == AttendanceStatus.Late)" disabled="@(Model.IsLocked || isAdminReadOnly)" /><span>Late</span></label>
+                            <label class="is-excused"><input type="radio" name="Entries[@i].Status" value="Excused" checked="@(student.Status == AttendanceStatus.Excused)" disabled="@(Model.IsLocked || isAdminReadOnly)" /><span>Excused</span></label>
+                            <label class="is-absent"><input type="radio" name="Entries[@i].Status" value="Absent" checked="@(student.Status == AttendanceStatus.Absent)" disabled="@(Model.IsLocked || isAdminReadOnly)" /><span>Unexcused</span></label>
+                        </div></td>
+                        <td><input class="attendance-note" name="Entries[@i].Note" value="@student.Note" placeholder="Add note..." disabled="@(Model.IsLocked || isAdminReadOnly)" /><small data-attendance-source>@(student.Source == "Student" ? "Self check-in" : student.Source == "Teacher" ? "Lecturer" : student.HasRecord ? "Recorded" : "Not recorded")</small></td>
+                    </tr>
+                }
+                </tbody></table></div>
+                <footer><span>@(isAdminReadOnly ? "Administrator is viewing the data; attendance cannot be changed." : Model.IsLocked ? "Finalized session — view and export only." : "Check carefully before finalizing; finalizing cannot be undone.")</span><div><button class="sims-button sims-button--secondary" name="finalizeSession" value="false" type="submit" disabled="@(Model.IsLocked || isAdminReadOnly)">Save temporarily</button><button class="sims-button sims-button--primary" name="finalizeSession" value="true" type="submit" disabled="@(Model.IsLocked || isAdminReadOnly)">Save & Finalize session</button></div></footer>
+            </section>
+            <aside class="attendance-warning-panel"><header><span>⚠</span><div><h3>Attendance warning</h3><small>Absence threshold above 20%</small></div></header>
+                @{ var warningStudents = Model.Students.Where(x => x.IsWarning).ToList(); }
+                @if (warningStudents.Count == 0) { <div class="attendance-no-warning"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> No students over the absence threshold.</div> }
+                @foreach (var student in warningStudents) { <article><span>@student.FullName.Trim()[0]</span><div><strong>@student.FullName</strong><small>@student.StudentCode</small><b>Absent @student.AbsenceRate.ToString("0.#")%</b></div></article> }
+                <footer><strong>@warningStudents.Count students need attention</strong><span>Based on recorded sessions.</span></footer>
+            </aside>
+        </div>
+    </form>
+}
+
+@section Scripts { <script src="~/js/attendance.js" asp-append-version="true"></script> }

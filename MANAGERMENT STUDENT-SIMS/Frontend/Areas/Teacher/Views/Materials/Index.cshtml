@@ -1,0 +1,58 @@
+﻿@model IReadOnlyList<MANAGERMENT_STUDENT_SIMS.Models.CourseMaterial>
+@using MANAGERMENT_STUDENT_SIMS.Models
+@{
+    ViewData["Title"] = "Learning & Materials";
+    ViewData["Subtitle"] = "Materials by class section";
+    var classes = ViewBag.Classes as IReadOnlyList<ClassSection> ?? [];
+    var selected = ViewBag.Selected as ClassSection;
+    var tab = ViewBag.Tab as string ?? "materials";
+}
+<link rel="stylesheet" href="~/css/materials.css" asp-append-version="true" />
+@if (TempData["Success"] is string success) { <div class="sims-toast sims-toast--success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="sims-toast sims-toast--error">@error</div> }
+<section class="materials-heading"><span class="sims-kicker sims-kicker--blue">TEACHING WORKSPACE</span><h1>Learning & Materials</h1></section>
+<nav class="materials-tabs"><a class="@(tab == "materials" ? "is-active" : "")" asp-action="Index" asp-route-sectionCode="@selected?.SectionCode" asp-route-tab="materials">Materials</a><a class="@(tab == "assignments" ? "is-active" : "")" asp-action="Index" asp-route-sectionCode="@selected?.SectionCode" asp-route-tab="assignments">Assignment</a></nav>
+@if (tab == "assignments") { <partial name="_Assignments" model="(ViewBag.Assignments as IReadOnlyList<Assignment> ?? new List<Assignment>())" /> }
+else if (classes.Count == 0) { <div class="result-empty">You have not been assigned a class section.</div> }
+else
+{
+    <form method="get" class="materials-selector"><label for="materials-class">Class section</label><select id="materials-class" name="sectionCode" onchange="this.form.submit()">@foreach (var section in classes) { <option value="@(section.SectionCode)" selected="@(section.SectionCode == selected?.SectionCode)">@(section.SectionCode) · @(section.CourseCode)</option> }</select><input type="hidden" name="tab" value="materials" /></form>
+    @if (selected is not null)
+    {
+        <section class="materials-card"><h2>Post material</h2><form asp-action="Create" method="post" enctype="multipart/form-data" class="materials-form" data-material-form>
+            @Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@selected.SectionCode" />
+            <label>Title<input name="title" maxlength="200" required /></label>
+            <label>Week<input name="weekNo" type="number" min="1" max="30" value="1" required /></label>
+            <label>Material type<select name="type"><option value="File">Uploaded file</option><option value="Link">Link</option></select></label>
+            <label class="materials-wide">Description<textarea name="description" rows="2"></textarea></label>
+            <label class="materials-wide">File (PDF, DOCX, PPTX, XLSX, ZIP, TXT, PNG, JPG/JPEG; max 10 MB)<input name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.zip,.txt,.png,.jpg,.jpeg,.jfif" /></label>
+            <label class="materials-wide">URL (when Link is selected)<input name="url" type="url" placeholder="https://..." /></label>
+            <button class="sims-button sims-button--primary" type="submit">Post material</button>
+        </form></section>
+        <section class="materials-list"><h2>Class materials @selected.SectionCode</h2>
+            @if (Model.Count == 0) { <div class="result-empty">This class has no materials yet. Upload the first file or link.</div> }
+            @foreach (var week in Model.GroupBy(x => x.WeekNo))
+            {
+                <h3>Week @week.Key</h3>
+                @foreach (var item in week)
+                {
+                    <article class="materials-item"><div><span class="materials-type">@item.Type</span><strong>@item.Title</strong><p>@item.Description</p><small>@item.UploadedAt.ToString("dd/MM/yyyy HH:mm") · @item.UploadedBy @if (item.Type == "File") { <text> · @item.OriginalFileName</text> }</small></div>
+                        <div class="materials-actions">
+                            @if (item.Type == "File") { <a class="sims-button sims-button--secondary" asp-action="Download" asp-route-id="@item.Id">Download</a> }
+                            else if (Uri.TryCreate(item.Url, UriKind.Absolute, out var address) && address.Scheme is "http" or "https") { <a class="sims-button sims-button--secondary" href="@item.Url" target="_blank" rel="noopener noreferrer">Open link</a> }
+                            <details><summary>Edit</summary><form asp-action="Edit" method="post" enctype="multipart/form-data" class="materials-edit-form" data-material-form data-existing-file="@(item.Type == "File" ? "true" : "false")">
+                                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id" />
+                                <label>Title<input name="title" value="@item.Title" maxlength="200" required /></label><label>Week<input name="weekNo" type="number" min="1" max="30" value="@item.WeekNo" required /></label>
+                                <label>Type<select name="type"><option value="File" selected="@(item.Type == "File")">File</option><option value="Link" selected="@(item.Type == "Link")">Link</option></select></label>
+                                <label>Description<textarea name="description">@item.Description</textarea></label><label>New file (if changed)<input name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.zip,.txt,.png,.jpg,.jpeg,.jfif" /></label><label>URL<input name="url" type="url" value="@item.Url" /></label>
+                                <button class="sims-button sims-button--primary" type="submit">Save changes</button>
+                            </form></details>
+                            <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this material?')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id" /><button class="sims-button sims-button--secondary" type="submit">Delete</button></form>
+                        </div>
+                    </article>
+                }
+            }
+        </section>
+    }
+}
+<script src="~/js/materials.js" asp-append-version="true" defer></script>

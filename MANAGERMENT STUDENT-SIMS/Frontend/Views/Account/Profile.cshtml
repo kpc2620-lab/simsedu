@@ -1,0 +1,129 @@
+﻿@model ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+    ViewData["Subtitle"] = "Account and security";
+    var roleName = Model.Role switch { "Admin" => "Administrator", "Teacher" => "Lecturer", _ => "Student" };
+    var academicStatus = Model.AcademicStatus switch
+    {
+        AcademicStatus.Studying => "Studying",
+        AcademicStatus.AcademicWarning => "Academic warning",
+        AcademicStatus.Reserved => "Reserved",
+        AcademicStatus.Graduated => "Graduated",
+        AcademicStatus.Suspended => "Suspended",
+        _ => string.Empty
+    };
+    var initial = string.IsNullOrWhiteSpace(Model.FullName) ? "?" : Model.FullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)[^1][0].ToString().ToUpperInvariant();
+    // Empty values show a clear placeholder instead of a blank cell.
+    string Show(string? value) => string.IsNullOrWhiteSpace(value) ? "Not updated" : value;
+    var hasCredits = Model.CumulativeCredits is > 0;
+}
+
+<link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+<div class="account-profile">
+    <header class="account-profile__heading"><span class="sims-kicker sims-kicker--blue">MY ACCOUNT</span><h1>My Profile</h1></header>
+    @if (TempData["ProfileSuccess"] is string success) { <div class="sims-toast sims-toast--success" role="status">@success</div> }
+    @if (TempData["ProfileError"] is string error) { <div class="sims-toast sims-toast--error" role="alert">@error</div> }
+    <div class="account-profile__grid">
+        <section class="account-profile__card">
+            <div class="account-profile__identity">
+                <form asp-controller="Account" asp-action="UploadAvatar" method="post" enctype="multipart/form-data" class="account-profile__avatar-form">
+                    @Html.AntiForgeryToken()
+                    <label class="account-profile__avatar" title="@(Model.HasAvatar ? "Change profile picture" : "Upload profile picture") (JPG, PNG, WEBP · max 2 MB)">
+                        @if (Model.HasAvatar) { <img src="@Url.Action("Avatar", "Account")?v=@DateTime.UtcNow.Ticks" alt="Profile picture" /> } else { <span class="account-profile__initial">@initial</span> }
+                        <span class="account-profile__avatar-overlay" aria-hidden="true">Change photo</span>
+                        <span class="account-profile__camera" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+                        <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="sims-visually-hidden" aria-label="Upload profile picture" onchange="if(this.files.length){if(this.files[0].size>2097152){alert('Image max 2 MB.');this.value='';}else{this.form.submit();}}" />
+                    </label>
+                </form>
+                <div>
+                    <strong>@Model.FullName</strong>
+                    <span>@Show(Model.RelatedCode == Model.Username ? Model.Username : $"{Model.Username} · {Model.RelatedCode}")</span>
+                    <em class="account-profile__role account-profile__role--@Model.Role.ToLowerInvariant()">@roleName</em>
+                </div>
+            </div>
+
+            @if (Model.HasAvatar)
+            {
+                <form asp-controller="Account" asp-action="RemoveAvatar" method="post" class="account-profile__avatar-remove" onsubmit="return confirm('Remove profile picture?')">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="account-profile__link-button">Remove profile picture</button>
+                </form>
+            }
+
+            <h2>Personal details</h2>
+            <dl class="account-profile__details">
+                <div><dt>Full name</dt><dd>@Show(Model.FullName)</dd></div>
+                <div><dt>Username</dt><dd>@Model.Username</dd></div>
+                <div><dt>Role</dt><dd>@roleName</dd></div>
+                <div><dt>@(Model.Role == "Admin" ? "Unit" : "Faculty / Major")</dt><dd>@Show(Model.DepartmentName)</dd></div>
+                @if (Model.Role == "Student")
+                {
+                    <div><dt>Student ID</dt><dd>@Show(Model.RelatedCode)</dd></div>
+                    <div><dt>Major</dt><dd>@Show(Model.Major)</dd></div>
+                    <div><dt>Lock</dt><dd>@Show(Model.Cohort)</dd></div>
+                    <div><dt>Date of birth</dt><dd>@Show(Model.DateOfBirth?.ToString("dd/MM/yyyy"))</dd></div>
+                    <div><dt>Gender</dt><dd>@Show(Model.Gender?.Trim() switch { "Nam" => "Male", "Nữ" => "Female", "Khác" => "Other", var g => g })</dd></div>
+                    <div><dt>Academic status</dt><dd>@Show(academicStatus)</dd></div>
+                }
+                @if (Model.Role == "Teacher")
+                {
+                    <div><dt>Lecturer code</dt><dd>@Show(Model.RelatedCode)</dd></div>
+                    <div><dt>Degree</dt><dd>@Show(Model.AcademicDegree)</dd></div>
+                }
+            </dl>
+
+            @if (Model.Role == "Student")
+            {
+                <h2 class="account-profile__subtitle">Academics</h2>
+                <div class="account-profile__stats">
+                    <div><span>Registered classes</span><strong>@Model.SectionCount</strong></div>
+                    <div><span>Credits in progress</span><strong>@Model.RegisteredCredits</strong></div>
+                    <div><span>Cumulative credits</span><strong>@(Model.CumulativeCredits ?? 0)</strong></div>
+                    <div><span>CPA (4-pt)</span><strong>@(hasCredits ? Model.Cpa?.ToString("0.00") ?? "—" : "—")</strong></div>
+                </div>
+                @if (!hasCredits) { <p class="account-profile__hint">CPA appears once a course has locked grades.</p> }
+            }
+            @if (Model.Role == "Teacher")
+            {
+                <h2 class="account-profile__subtitle">Teaching</h2>
+                <div class="account-profile__stats">
+                    <div><span>Assigned class sections</span><strong>@Model.SectionCount</strong></div>
+                    <div><span>Students taught</span><strong>@Model.StudentCount</strong></div>
+                </div>
+            }
+
+            <h2 class="account-profile__subtitle">Account</h2>
+            <dl class="account-profile__details">
+                <div><dt>Status</dt><dd><span class="account-profile__status account-profile__status--@Model.AccountStatus.ToString().ToLowerInvariant()">@(Model.AccountStatus == AccountStatus.Active ? "Active" : "Temporarily locked")</span></dd></div>
+                <div><dt>Email</dt><dd>@Show(Model.Email)</dd></div>
+                @if (Model.HasPhone) { <div><dt>Phone number</dt><dd>@Show(Model.Phone)</dd></div> }
+                <div><dt>Last login</dt><dd>@(Model.LastLogin?.ToLocalTime().ToString("HH:mm · dd/MM/yyyy") ?? "None yet")</dd></div>
+                <div><dt>Sign-in methods</dt><dd>Password · Google (@Show(Model.Email))</dd></div>
+            </dl>
+        </section>
+
+        <div class="account-profile__forms">
+            <section class="account-profile__card">
+                <h2>Contact details</h2>
+                <form asp-controller="Account" asp-action="UpdateProfile" method="post" class="account-profile__form">
+                    @Html.AntiForgeryToken()
+                    <label>Email <input name="Email" type="email" required maxlength="150" value="@Model.Email" autocomplete="email" /></label>
+                    @if (Model.HasPhone) { <label>Phone number <input name="Phone" type="tel" maxlength="30" value="@Model.Phone" autocomplete="tel" /></label> }
+                    <p>This email is used for Google sign-in and notifications.</p>
+                    <button class="sims-button sims-button--primary" type="submit">Save contact details</button>
+                </form>
+            </section>
+            <section class="account-profile__card">
+                <h2>Change password</h2>
+                <form asp-controller="Account" asp-action="ChangePassword" method="post" class="account-profile__form">
+                    @Html.AntiForgeryToken()
+                    <label>Old password <input name="OldPassword" type="password" required autocomplete="current-password" /></label>
+                    <label>New password <input name="NewPassword" type="password" required minlength="8" autocomplete="new-password" /></label>
+                    <label>Re-enter new password <input name="ConfirmPassword" type="password" required minlength="8" autocomplete="new-password" /></label>
+                    <p>At least 8 characters and different from the old password. Entering the wrong old password more than 5 times in 15 minutes temporarily locks password changes.</p>
+                    <button class="sims-button sims-button--primary" type="submit">Change password</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</div>

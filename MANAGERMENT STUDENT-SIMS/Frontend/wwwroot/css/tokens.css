@@ -1,0 +1,177 @@
+:root {
+  --sims-font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sims-navy-950: #0f172a;
+  --sims-navy-900: #172554;
+  --sims-primary: #1e3a8a;
+  --sims-primary-hover: #172e70;
+  --sims-primary-soft: var(--ds-primary-soft);
+  --sims-cyan: #38bdf8;
+  --sims-surface: #fff;
+  --sims-canvas: var(--ds-bg);
+  --sims-header-surface: rgb(246 247 251 / .85);
+  --sims-surface-subtle: #f8fafc;
+  --sims-login-canvas: var(--sims-surface-subtle);
+  --sims-login-gradient: linear-gradient(165deg, #1e3a8a 0%, #172554 52%, #0f172a 100%);
+  --sims-login-primary: var(--sims-primary);
+  --sims-login-frame-width: 1280px;
+  --sims-login-left-padding: 40px;
+  --sims-login-right-padding: 32px;
+  --sims-login-form-width: 420px;
+  --sims-login-heading-size: 24px;
+  --sims-login-heading-line: 32px;
+  --sims-login-heading-tracking: -.6px;
+  --sims-login-brand-title-size: 32px;
+  --sims-login-brand-gap: 24px;
+  --sims-login-feature-height: 84px;
+  --sims-login-feature-title-size: 14px;
+  --sims-login-feature-copy-size: 12px;
+  --sims-login-tab-height: 28px;
+  --sims-login-google-width: 206px;
+  --sims-login-google-height: 20px;
+  --sims-login-vneid-width: 203px;
+  --sims-login-vneid-height: 18px;
+  --sims-login-sso-radius: 8px;
+  --sims-login-sso-border: #cbd5e1;
+  --sims-login-sso-font-size: 12px;
+  --sims-login-help-size: 12px;
+  --sims-login-left-footer-padding: 16px;
+  --sims-login-right-footer-padding: 8px;
+  --sims-border: var(--ds-border-strong);
+  --sims-border-soft: var(--ds-border);
+  --sims-table-head-surface: var(--sims-surface-subtle);
+  --sims-students-table-head: #f2f3ff;
+  --sims-students-table-border: rgba(226, 231, 255, .5);
+  --sims-students-table-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+  --sims-students-table-radius: 8px;
+  --sims-students-header-height: 52px;
+  --sims-students-row-height: 68.5px;
+  --sims-students-heading-color: var(--sims-primary);
+  --sims-students-heading-size: 28px;
+  --sims-students-heading-line: 36px;
+  --sims-students-heading-tracking: -.7px;
+  --sims-teacher-sections-frame: 1280px;
+  --sims-teacher-sections-sidebar: 288px;
+  --sims-teacher-sections-title: var(--sims-primary);
+  --sims-teacher-sections-copy: var(--ds-text-secondary);
+  --sims-teacher-sections-border: #e2e7ff;
+  --sims-teacher-sections-kpi: #f2f3ff;
+  --sims-teacher-sections-highlight: #eaedff;
+  --sims-teacher-sections-status: #89f5e7;
+  --sims-teacher-sections-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+  --sims-students-primary: var(--sims-primary);
+  --sims-students-card-border: rgba(226, 231, 255, .6);
+  --sims-students-card-height: 92px;
+  --sims-students-card-gap: 16px;
+  --sims-badge-neutral: #f1f5f9;
+  --sims-nav-label: var(--ds-text-label);
+  --sims-text: #0f172a;
+  --sims-text-secondary: var(--ds-text-secondary);
+  --sims-text-muted: var(--ds-text-muted);
+  --sims-success: #10b981;
+  --sims-success-text: var(--ds-success);
+  --sims-success-soft: #d1fae5;
+  --sims-warning: #f59e0b;
+  --sims-warning-text: var(--ds-warning);
+  --sims-warning-soft: #fef3c7;
+  --sims-danger: var(--ds-danger);
+  --sims-danger-text: var(--ds-danger);
+  --sims-danger-soft: #fef2f2;
+  --sims-radius-sm: 6px;
+  --sims-radius: 8px;
+  --sims-radius-lg: 12px;
+  --sims-radius-xl: 16px;
+  --sims-shadow-sm: 0 1px 2px rgba(15, 23, 42, .06);
+  --sims-shadow-shell: 0 1px 8px rgba(0, 0, 0, .04);
+  --sims-header-blur: 24px;
+  --sims-shadow-card: 0 10px 30px rgba(15, 23, 42, .08);
+  --sims-shadow-hero: 0 25px 50px -12px rgba(0, 0, 0, .25);
+  --sims-sidebar-admin: 256px;
+  --sims-sidebar-portal: 256px;
+  --sims-header-height: 64px;
+  --sims-nav-item-height: 42px;
+  --sims-control-height: 40px;
+  --sims-control-compact-height: 36px;
+  --sims-content-padding: 32px;
+  --sims-card-padding: 24px;
+  --sims-card-gap: 24px;
+  --sims-nav-icon-size: 18px;
+  --sims-nav-icon-slot: 22px;
+  --sims-frame-width: 1440px;
+  --sims-font-size-page-title: 24px;
+  --sims-font-size-card-title: 16px;
+  --sims-font-size-body: 14px;
+  --sims-font-size-button: 14px;
+  --sims-font-size-table-head: 12px;
+  --sims-font-size-secondary: 12px;
+  --sims-font-size-caption: 12px;
+  --sims-font-size-nav: 14px;
+  --sims-font-size-group: 11px;
+  --sims-line-height-body: 1.5;
+  --sims-line-height-title: 1.25;
+  --sims-letter-spacing-title: -.03em;
+  --sims-letter-spacing-label: .11em;
+  --sims-weight-body: 400;
+  --sims-weight-semibold: 600;
+  --sims-weight-bold: 700;
+  --sims-weight-heavy: 800;
+  --sims-weight-nav: 500;
+  --sims-weight-group: 700;
+
+  /* ===== Design system v2 (docs/design-tokens.md). Nguồn màu duy nhất; các bước sau sẽ dùng các biến --ds-* này. ===== */
+  /* Nền & bề mặt */
+  --ds-bg: #f6f7fb;
+  --ds-surface: #ffffff;
+  --ds-surface-muted: #f1f5f9;
+  --ds-surface-inverse: #172554;
+  /* Chữ */
+  --ds-text: #0f172a;            /* 17.85:1 trên trắng */
+  --ds-text-secondary: #334155;  /* 10.35:1 */
+  --ds-text-muted: #526077;      /* 6.37:1 trên trắng, 5.81:1 trên surface-muted */
+  --ds-text-label: #5b6b82;      /* nhãn nhóm menu, 5.43:1 */
+  --ds-text-inverse: #ffffff;
+  --ds-text-inverse-muted: #cbd5e1; /* 9.9:1 trên surface-inverse */
+  /* Viền */
+  --ds-border: #e2e8f0;          /* viền trang trí (card, phân cách) */
+  --ds-border-strong: #8391a7;   /* viền ô nhập/nút phụ, 3.19:1 (WCAG 1.4.11) */
+  --ds-focus: #2563eb;           /* vòng focus, 5.17:1 */
+  /* Màu chính / phụ / nhấn */
+  --ds-primary: #1e3a8a;         /* chữ trắng trên nền này 10.36:1 */
+  --ds-primary-hover: #172e70;
+  --ds-primary-active: #142663;
+  --ds-primary-soft: #e8efff;    /* chữ primary trên nền này 8.99:1 */
+  --ds-secondary: #334155;
+  --ds-secondary-soft: #f1f5f9;
+  --ds-accent: #0369a1;          /* 5.93:1 */
+  --ds-accent-soft: #e0f2fe;
+  /* Trạng thái: -text dùng cho chữ, -soft cho nền badge/thông báo, -strong cho nền chữ trắng */
+  --ds-success: #047857;  --ds-success-strong: #065f46;  --ds-success-soft: #ecfdf5;
+  --ds-warning: #b45309;  --ds-warning-strong: #92400e;  --ds-warning-soft: #fffbeb;
+  --ds-danger: #b91c1c;   --ds-danger-strong: #991b1b;   --ds-danger-soft: #fef2f2;
+  --ds-info: #1d4ed8;     --ds-info-strong: #1e40af;     --ds-info-soft: #eff6ff;
+
+  /* Khoảng cách (thang 4px) */
+  --ds-space-1: 4px;  --ds-space-2: 8px;  --ds-space-3: 12px; --ds-space-4: 16px;
+  --ds-space-5: 20px; --ds-space-6: 24px; --ds-space-8: 32px; --ds-space-10: 40px; --ds-space-12: 48px;
+  /* Bo góc */
+  --ds-radius-sm: 6px; --ds-radius-md: 8px; --ds-radius-lg: 12px; --ds-radius-xl: 16px; --ds-radius-full: 999px;
+  /* Bóng đổ */
+  --ds-shadow-xs: 0 1px 2px rgb(15 23 42 / .06);
+  --ds-shadow-sm: 0 1px 3px rgb(15 23 42 / .08), 0 1px 2px rgb(15 23 42 / .04);
+  --ds-shadow-md: 0 6px 16px rgb(15 23 42 / .08);
+  --ds-shadow-lg: 0 16px 40px rgb(15 23 42 / .12);
+  /* Kích thước điều khiển */
+  --ds-control-h: 40px;          /* nút, ô nhập, select ở màn lớn */
+  --ds-control-h-sm: 32px;       /* nút nhỏ trong bảng */
+  --ds-control-h-touch: 44px;    /* điện thoại: vùng bấm tối thiểu */
+  --ds-icon-sm: 16px; --ds-icon-md: 20px; --ds-icon-lg: 24px; --ds-icon-stroke: 1.8;
+  /* Chuyển động */
+  --ds-duration-fast: 150ms; --ds-duration-base: 200ms; --ds-duration-slow: 300ms;
+  --ds-ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (max-width: 767px) {
+  :root { --ds-control-h: var(--ds-control-h-touch); --sims-control-height: var(--ds-control-h-touch); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --ds-duration-fast: 0ms; --ds-duration-base: 0ms; --ds-duration-slow: 0ms; }
+}

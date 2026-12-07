@@ -1,0 +1,79 @@
+﻿<link rel="stylesheet" href="~/css/report-chart-motion.css" asp-append-version="true" />
+@model MANAGERMENT_STUDENT_SIMS.Services.ReportService.QualityReportData
+@using System.Globalization
+@{
+    ViewData["Title"] = "Training Quality Reports & Statistics";
+    ViewData["Subtitle"] = "Training quality analysis from system data";
+    var tab = ViewData["ReportTab"] as string ?? "academic";
+    string Number(decimal? value, string format = "0.##") => value?.ToString(format, CultureInfo.InvariantCulture) ?? "No data yet";
+    var pageCount = Math.Max(1, (Model.DepartmentTotal + 7) / 8);
+}
+<link rel="stylesheet" href="~/css/quality-reports.css" asp-append-version="true" />
+<section class="quality-heading">
+    <div><span class="quality-eyebrow">ACADEMICS &amp; QUALITY ASSESSMENT</span><h1>Reports &amp; Training Quality Statistics</h1></div>
+    <span class="quality-sync"><i aria-hidden="true"></i> Data sync: @Model.SyncedAt.ToString("HH:mm, dd/MM/yyyy")</span>
+</section>
+<nav class="quality-tabs" aria-label="Report type">
+    <a class="@(tab == "academic" ? "is-active" : "")" asp-action="Index" asp-route-tab="academic" asp-route-semester="@Model.Semester" asp-route-department="@Model.Department" asp-route-courseCode="@Model.CourseCode">Academic Performance Report &amp; GPA</a>
+    <a class="@(tab == "attendance" ? "is-active" : "")" asp-action="Index" asp-route-tab="attendance" asp-route-semester="@Model.Semester" asp-route-department="@Model.Department" asp-route-courseCode="@Model.CourseCode">Attendance Report &amp; Attendance</a>
+    <a class="@(tab == "registrations" ? "is-active" : "")" asp-action="Index" asp-route-tab="registrations" asp-route-semester="@Model.Semester" asp-route-department="@Model.Department" asp-route-courseCode="@Model.CourseCode">Course Registration Report</a>
+</nav>
+<div class="quality-filters" id="reportFilters">
+    <form method="get"><input type="hidden" name="tab" value="@tab" />
+        <label>ASSESSED SEMESTER<select name="semester"><option value="">All semesters</option>@foreach (var semester in Model.Semesters) { <option value="@semester" selected="@(semester == Model.Semester)">@semester</option> }</select></label>
+        <label>FACULTY / INSTITUTE<select name="department"><option value="">All faculties</option>@foreach (var department in Model.Departments) { <option value="@department" selected="@(department == Model.Department)">@department</option> }</select></label>
+        <label>COURSE ANALYSIS<select name="courseCode"><option value="">All courses</option>@foreach (var course in Model.Courses) { <option value="@course.CourseCode" selected="@(course.CourseCode == Model.CourseCode)">@course.CourseCode · @course.NameVi</option> }</select></label>
+        <button type="submit" class="quality-button quality-button--primary">Apply</button>
+    </form>
+    <details class="quality-export"><summary class="quality-button quality-button--primary">Export report ▾</summary><div><a asp-action="Export" asp-route-tab="@tab" asp-route-semester="@Model.Semester" asp-route-department="@Model.Department" asp-route-courseCode="@Model.CourseCode" asp-route-page="@Model.Page">Export CSV</a></div></details>
+</div>
+@if (tab == "academic")
+{
+    <section class="quality-kpis" aria-label="Training quality indicators">
+        <article><div><span>ON-TIME GRADUATION</span><b aria-hidden="true"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg></b></div><strong>@(Model.OnTimeGraduationRate is null ? "No data yet" : Number(Model.OnTimeGraduationRate) + "%")</strong><small>Missing enrollment and graduation dates</small></article>
+        <article><div><span>SCHOOL-WIDE AVERAGE GPA</span><b aria-hidden="true">☆</b></div><strong>@Number(Model.AverageGpa, "0.00")</strong><small>Thang 4.0 · @Model.StudentCount students match the filter</small></article>
+        <article><div><span>CREDITS COMPLETED THIS TERM</span><b aria-hidden="true"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></b></div><strong>@(Model.CreditCompletionRate is null ? "No data yet" : Number(Model.CreditCompletionRate) + "%")</strong><small>@Model.PassedCredits credits locked and passed</small></article>
+        <article class="is-warning"><div><span>ACADEMIC WARNING (LEVEL 2–3)</span><b aria-hidden="true"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg></b></div><strong>@Model.AcademicWarnings students</strong><small>@(Model.AcademicWarningPercent is null ? "No rate data yet" : Number(Model.AcademicWarningPercent) + "%") · GPA below @Model.WarningGpaThreshold or warning status</small></article>
+    </section>
+    <div class="quality-charts">
+        <section class="quality-card quality-gpa"><header><h2>School-wide Student GPA Distribution</h2><p>4.0 scale · Total @Model.GpaBuckets.Sum(x => x.Count) students in the filter</p></header>
+            @if (Model.GpaBuckets.Sum(x => x.Count) == 0) { <p class="quality-empty">No GPA data yet.</p> }
+            else { <div class="quality-bars" role="img" aria-label="GPA distribution">@foreach (var item in Model.GpaBuckets) { <div class="quality-bar"><strong>@item.Count</strong><span style="--bar-height:@item.HeightPercent.ToString("0.#", CultureInfo.InvariantCulture)%"></span><small>@item.Label</small></div> }@if (Model.MedianLeftPercent is not null) { <i class="quality-median-line" style="--median-left:@Model.MedianLeftPercent.Value.ToString("0.#", CultureInfo.InvariantCulture)%" title="Group containing the median GPA"></i> }</div> }
+            @if (Model.DeviationStartPercent is not null && Model.DeviationWidthPercent is not null) { <div class="quality-deviation-axis" aria-label="Mean GPA range plus/minus one standard deviation"><span style="--deviation-start:@Model.DeviationStartPercent.Value.ToString("0.#", CultureInfo.InvariantCulture)%;--deviation-width:@Model.DeviationWidthPercent.Value.ToString("0.#", CultureInfo.InvariantCulture)%"></span></div> }
+            <div class="quality-chart-note">Median (Median): <strong>@Number(Model.MedianGpa, "0.00")</strong> · Standard deviation: <strong>@Number(Model.StandardDeviation, "0.00")</strong></div>
+        </section>
+        <section class="quality-card"><header><h2>Student Academic Status</h2><p>Student records for the current term</p></header>
+            @if (Model.StudentCount == 0) { <p class="quality-empty">No student data yet.</p> }
+            else { <div class="quality-donut-layout"><div class="quality-donut" style="--donut:@Model.DonutGradient" role="img" aria-label="Academic status breakdown"><span><strong>@Number(Model.Statuses.First(x => x.Label == "Studying").Percent)%</strong><small>STUDYING</small></span></div><div class="quality-legend">@for (var i = 0; i < Model.Statuses.Count; i++) { var status = Model.Statuses[i]; <div><i class="quality-color-@i"></i><span>@status.Label</span><strong>@status.Count (@Number(status.Percent)%)</strong></div> }</div></div> }
+            <div class="quality-chart-note">Rates calculated from @Model.StudentCount student profiles match the filter.</div>
+        </section>
+    </div>
+    <div class="quality-charts quality-charts--equal">
+        <section class="quality-card"><header><h2>Program Structure &amp; Program type</h2><p>Share of students by training program</p></header><p class="quality-empty">No program data: student profiles do not have a program/track field yet.</p></section>
+        <section class="quality-card"><header><h2>Class Section Fill Rate (Course Fill Rate)</h2><p>Enrollment distribution by lecturer faculty</p></header>
+            @if (Model.FillByDepartment.Count == 0) { <p class="quality-empty">No class section data yet.</p> }
+            else { <div class="quality-fill-list">@foreach (var item in Model.FillByDepartment) { <div><div><strong>@item.Department</strong><span>@(item.Rate is null ? "No data yet" : Number(item.Rate) + "%") (@item.Enrolled/@item.Capacity)</span></div><progress max="100" value="@(item.Rate ?? 0)"></progress></div> }</div> }
+        </section>
+    </div>
+    <section class="quality-card quality-table-card"><header><div><h2>Detailed Academic Summary by Faculty</h2><p>Data aggregated per unit; GPA outcomes are based on the configured threshold</p></div><div class="quality-table-actions"><a href="#reportFilters">Filters</a><button type="button" onclick="window.print()">Print list</button></div></header>
+        <div class="quality-table-wrap"><table><thead><tr><th>FACULTY / INSTITUTE</th><th>TOTAL STUDENTS</th><th>GPA TB</th><th>MEETS STANDARD (%)</th><th>WARNING RATE</th><th>DROPOUT RATE</th><th>OVERALL ASSESSMENT</th></tr></thead><tbody>
+            @foreach (var row in Model.DepartmentsPage) { <tr><td><strong>@row.Name</strong></td><td>@row.StudentCount</td><td>@Number(row.AverageGpa, "0.00")</td><td>@(row.StandardPercent is null ? "No data yet" : Number(row.StandardPercent) + "%")</td><td>@Number(row.WarningPercent)%</td><td>@(row.DropoutPercent is null ? "No data yet" : Number(row.DropoutPercent) + "%")</td><td><span class="quality-evaluation @(row.Evaluation == "Needs improvement" ? "is-low" : "")">@row.Evaluation</span></td></tr> }
+            @if (Model.DepartmentsPage.Count == 0) { <tr><td colspan="7" class="quality-empty">No faculty data for this filter.</td></tr> }
+        </tbody></table></div>
+        <footer><span>Showing @Model.DepartmentsPage.Count / @Model.DepartmentTotal khoa</span><div>@if (Model.Page > 1) { <a asp-action="Index" asp-route-tab="academic" asp-route-semester="@Model.Semester" asp-route-department="@Model.Department" asp-route-courseCode="@Model.CourseCode" asp-route-page="@(Model.Page - 1)">Previous</a> }<strong>Trang @Model.Page / @pageCount</strong>@if (Model.Page < pageCount) { <a asp-action="Index" asp-route-tab="academic" asp-route-semester="@Model.Semester" asp-route-department="@Model.Department" asp-route-courseCode="@Model.CourseCode" asp-route-page="@(Model.Page + 1)">Sau</a> }</div></footer>
+    </section>
+}
+else if (tab == "attendance")
+{
+    <section class="quality-kpis quality-kpis--attendance"><article><span>ATTENDANCE RECORDS</span><strong>@Model.AttendanceTotal</strong><small>By class section in the filter</small></article><article><span>PRESENT OR LATE</span><strong>@Model.AttendancePresentOrLate</strong><small>Based on sessions with records</small></article><article><span>ATTENDANCE RATE</span><strong>@(Model.AttendanceRate is null ? "No data yet" : Number(Model.AttendanceRate) + "%")</strong><small>Present and late / total records</small></article></section>
+    <section class="quality-card quality-table-card"><header><div><h2>Attendance Report &amp; Attendance</h2><p>Based on sessions with attendance records</p></div></header><div class="quality-table-wrap"><table><thead><tr><th>CLASS CODE</th><th>COURSE</th><th>PRESENT</th><th>LATE</th><th>EXCUSED ABSENT</th><th>UNEXCUSED ABSENT</th><th>ATTENDANCE RATE</th></tr></thead><tbody>@foreach (var row in Model.AttendanceBySection) { <tr><td>@row.SectionCode</td><td>@row.CourseName</td><td>@row.Present</td><td>@row.Late</td><td>@row.Excused</td><td>@row.Absent</td><td>@(row.Rate is null ? "No data yet" : Number(row.Rate) + "%")</td></tr> }@if (Model.AttendanceBySection.Count == 0) { <tr><td colspan="7" class="quality-empty">No attendance data for this filter.</td></tr> }</tbody></table></div></section>
+}
+else
+{
+    <section class="quality-card quality-table-card"><header><div><h2>Course Registration Report</h2><p>Confirmed enrollment over capacity per class, using the current filter</p></div></header>
+        <div class="quality-table-wrap"><table><thead><tr><th>CLASS CODE</th><th>COURSE</th><th>REGISTERED</th><th>MAX CAPACITY</th><th>FILL RATE</th></tr></thead><tbody>@foreach (var row in Model.Registrations) { <tr><td>@row.SectionCode</td><td>@row.CourseName</td><td>@row.Enrolled</td><td>@row.Capacity</td><td>@(row.FillRate is null ? "No data yet" : Number(row.FillRate) + "%")</td></tr> }@if (Model.Registrations.Count == 0) { <tr><td colspan="5" class="quality-empty">No class sections for this filter.</td></tr> }</tbody></table></div>
+    </section>
+}
+
+@section Scripts { <script src="~/js/report-chart-motion.js" asp-append-version="true"></script> }
+

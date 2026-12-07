@@ -1,0 +1,74 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.StudentTuitionViewModel?
+@using MANAGERMENT_STUDENT_SIMS.Models
+@{
+    ViewData["Title"] = "Tuition Management";
+    ViewData["Subtitle"] = "Record payments and track balances";
+    var matches = ViewBag.Matches as IReadOnlyList<Student> ?? [];
+    var debtors = ViewBag.Debtors as IReadOnlyList<StudentTuitionViewModel> ?? [];
+    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var charges = ViewBag.Charges as IReadOnlyList<FeeCharge> ?? [];
+    var semesterOptions = ViewBag.Semesters as IReadOnlyList<string> ?? [];
+    var currentSemester = ViewBag.CurrentSemester as string ?? "";
+    var sectionOptions = ViewBag.Sections as IReadOnlyList<ClassSection> ?? [];
+}
+<link rel="stylesheet" href="~/css/tuition.css" asp-append-version="true" />
+@if (TempData["Success"] is string success) { <div class="sims-toast sims-toast--success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="sims-toast sims-toast--error">@error</div> }
+<section class="tuition-heading"><div><span class="sims-kicker sims-kicker--blue">TRAINING & ACADEMICS</span><h1>Tuition Management</h1></div><a class="sims-button sims-button--secondary" asp-action="ExportDebtors">Export students with balances to CSV</a></section>
+<section class="tuition-card"><header><h2>Fee</h2><span class="tuition-status">@charges.Count items</span></header>
+    <details class="tuition-action" open="@(TempData.Peek("Error") is not null)"><summary>＋ Add fee</summary>
+        <form asp-action="CreateCharge" method="post" class="tuition-form">@Html.AntiForgeryToken()
+            <label>Fee name<input name="name" required maxlength="200" placeholder="e.g. Health insurance fee" /></label>
+            <label>Amount (₫)<input name="amount" type="number" step="1" min="1" max="1000000000" required /></label>
+            <label>Due date<input name="dueDate" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
+            <label>Semester<select name="semesterName" required>@if (semesterOptions.Count == 0) { <option value="">No semesters yet — create one in Semester Management</option> }@foreach (var item in semesterOptions) { <option value="@item" selected="@(item == currentSemester)">@item</option> }</select></label>
+            <label>Target<select name="targetType" data-charge-target><option value="@FeeCharge.TargetAll">All students</option><option value="@FeeCharge.TargetSection">One class section</option></select></label>
+            <label data-charge-section hidden>Class section<select name="sectionCode">@foreach (var item in sectionOptions) { <option value="@item.SectionCode">@item.SectionCode · @item.SemesterName</option> }</select></label>
+            <button class="sims-button sims-button--primary" type="submit">Add fee</button>
+        </form>
+    </details>
+    @if (charges.Count == 0) { <p class="tuition-muted">No fees yet.</p> }
+    else { <div class="result-table-wrap"><table><thead><tr><th>Fee name</th><th>Amount</th><th>Due date</th><th>Semester</th><th>Target</th><th>Created by</th></tr></thead><tbody>@foreach (var charge in charges) { <tr><td>@charge.Name</td><td>@charge.Amount.ToString("N0", vi) ₫</td><td>@charge.DueDate.ToString("dd/MM/yyyy")</td><td>@charge.SemesterName</td><td>@charge.TargetText</td><td>@charge.CreatedBy</td></tr> }</tbody></table></div> }
+</section>
+<script>
+(() => {
+  const target = document.querySelector('[data-charge-target]');
+  const section = document.querySelector('[data-charge-section]');
+  if (!target || !section) return;
+  const sync = () => { const on = target.value === '@FeeCharge.TargetSection'; section.hidden = !on; section.querySelector('select').required = on; };
+  target.addEventListener('change', sync); sync();
+})();
+</script>
+<section class="tuition-card"><form method="get" class="tuition-search"><label for="tuition-search">Student ID or name</label><input id="tuition-search" name="search" value="@ViewBag.Search" placeholder="Find student..." /><button class="sims-button sims-button--primary" type="submit">Search</button></form>
+    @if (matches.Count > 0) { <div class="result-search-list">@foreach (var student in matches) { <a asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-studentCode="@student.StudentCode"><strong>@student.StudentCode</strong> · @student.FullName</a> }</div> }
+</section>
+@if (Model is not null)
+{
+    <section class="tuition-card"><h2>@Model.Student.FullName · @Model.Student.StudentCode</h2><p>Total outstanding: <strong>@Model.TotalBalance.ToString("N0", vi) ₫</strong></p></section>
+    @foreach (var semester in Model.Semesters)
+    {
+        <section class="tuition-card"><header><h2>@semester.SemesterName</h2><span class="tuition-status">@semester.Status</span></header>
+            <div class="tuition-kpis"><div><small>Credits</small><strong>@semester.Credits</strong></div><div><small>Amount due</small><strong>@semester.Due.ToString("N0", vi) ₫</strong></div><div><small>Paid</small><strong>@semester.Paid.ToString("N0", vi) ₫</strong></div><div><small>Outstanding</small><strong>@semester.Balance.ToString("N0", vi) ₫</strong></div></div>
+            @if (semester.Balance > 0)
+            {
+                <details class="tuition-action"><summary>Record a payment</summary><form asp-action="Record" method="post" class="tuition-form">@Html.AntiForgeryToken()<input type="hidden" name="studentCode" value="@Model.Student.StudentCode" /><input type="hidden" name="semesterName" value="@semester.SemesterName" />
+                    <label>Amount<input name="amount" type="number" step="1" min="1" max="@semester.Balance.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label><label>Payment date<input name="paidAt" type="datetime-local" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required /></label>
+                    <label>Method<select name="method"><option>Bank transfer</option><option>Cash</option></select></label><label>Notes<input name="note" /></label><button class="sims-button sims-button--primary" type="submit">Record</button>
+                </form></details>
+            }
+            <h3>Payment history</h3>
+            @if (semester.Payments.Count == 0) { <p class="tuition-muted">No payment records yet.</p> }
+            @foreach (var payment in semester.Payments)
+            {
+                <article class="tuition-payment"><div><strong>@payment.Amount.ToString("N0", vi) ₫</strong><span>@payment.PaidAt.ToString("dd/MM/yyyy HH:mm") · @payment.Method · @payment.RecordedBy</span><small>@payment.Note</small></div>
+                    <details><summary>Edit</summary><form asp-action="Edit" method="post" class="tuition-form">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@payment.Id" /><label>Amount<input name="amount" type="number" step="1" min="1" value="@payment.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label><label>Payment date<input name="paidAt" type="datetime-local" value="@payment.PaidAt.ToString("yyyy-MM-ddTHH:mm")" required /></label><label>Method<input name="method" value="@payment.Method" required /></label><label>Notes<input name="note" value="@payment.Note" /></label><label>Edit reason<input name="reason" required /></label><button class="sims-button sims-button--primary" type="submit">Save edits</button></form></details>
+                    <details><summary>Void record</summary><form asp-action="Cancel" method="post" onsubmit="return confirm('Cancel this payment record?')" class="tuition-form">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@payment.Id" /><label>Cancellation reason<input name="reason" required /></label><button class="sims-button sims-button--secondary" type="submit">Confirm cancellation</button></form></details>
+                </article>
+            }
+        </section>
+    }
+}
+<section class="tuition-card"><h2>Students with balances</h2>
+    @if (debtors.Count == 0) { <p class="tuition-muted">No students with outstanding tuition.</p> }
+    else { <div class="result-table-wrap"><table><thead><tr><th>MSSV</th><th>Full name</th><th>Semesters with balances</th><th>Total outstanding</th></tr></thead><tbody>@foreach (var student in debtors) { <tr><td><a asp-action="Index" asp-route-studentCode="@student.Student.StudentCode">@student.Student.StudentCode</a></td><td>@student.Student.FullName</td><td>@string.Join(", ", student.Semesters.Where(x => x.Balance > 0).Select(x => x.SemesterName))</td><td>@student.TotalBalance.ToString("N0", vi) ₫</td></tr> }</tbody></table></div> }
+</section>

@@ -1,0 +1,52 @@
+﻿@model IReadOnlyList<MANAGERMENT_STUDENT_SIMS.Models.ClassSection>
+@using MANAGERMENT_STUDENT_SIMS.Models
+@{
+    ViewData["Title"] = "Weekly Teaching Schedule";
+    ViewData["PageTitle"] = "Weekly Teaching Schedule";
+    var weekStart = ViewBag.WeekStart is DateTime date ? date : DateTime.Today;
+    var semester = ViewBag.Semester as string ?? "";
+    var semesters = ViewBag.Semesters as IReadOnlyList<string> ?? [];
+    var courses = ViewBag.Courses as Dictionary<string, Course> ?? new(StringComparer.OrdinalIgnoreCase);
+    var counts = ViewBag.RegisteredCounts as Dictionary<string, int> ?? new(StringComparer.OrdinalIgnoreCase);
+    var facultyName = ViewBag.FacultyName as string ?? "";
+    var dayNames = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+    var times = new[] { "07:00–07:50", "07:55–08:45", "08:50–09:40", "09:50–10:40", "10:45–11:35", "11:40–12:30", "13:00–13:50", "13:55–14:45", "14:50–15:40", "15:50–16:40", "16:45–17:35", "17:40–18:30" };
+    var periodCount = Math.Max(12, Model.Select(x => x.EndPeriod).DefaultIfEmpty().Max());
+    var totalPeriods = Model.Sum(x => Math.Max(0, x.EndPeriod - x.StartPeriod + 1));
+}
+<link rel="stylesheet" href="~/css/schedule.css" asp-append-version="true" />
+<section class="schedule-hero"><div><span class="schedule-eyebrow">TEACHING WORKSPACE</span><h1>Weekly Teaching Schedule</h1><p>@facultyName · @semester</p></div>
+    <div class="schedule-controls"><form method="get" class="semester-picker"><input type="hidden" name="week" value="@weekStart.ToString("yyyy-MM-dd")" /><label>SEMESTER<select name="semester" onchange="this.form.submit()">@foreach (var item in semesters) { <option value="@item" selected="@(item == semester)">@item</option> }</select></label></form>
+        <div class="week-actions"><a asp-action="Schedule" asp-route-week="@weekStart.AddDays(-7).ToString("yyyy-MM-dd")" asp-route-semester="@semester" aria-label="Previous week">‹</a><div><small>WEEK IN VIEW</small><strong>@weekStart.ToString("dd/MM") - @weekStart.AddDays(6).ToString("dd/MM/yyyy")</strong></div><a asp-action="Schedule" asp-route-week="@weekStart.AddDays(7).ToString("yyyy-MM-dd")" asp-route-semester="@semester" aria-label="Next week">›</a><a class="today-button" asp-action="Schedule" asp-route-week="@DateTime.Today.ToString("yyyy-MM-dd")" asp-route-semester="@semester">Today</a></div>
+    </div></section>
+<div class="schedule-stats"><article><span class="stat-icon">▦</span><div><small>TOTAL CLASSES</small><strong>@Model.Count</strong><p>In the selected semester</p></div></article><article><span class="stat-icon amber"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>PERIODS/WEEK</small><strong>@totalPeriods</strong><p>Weekly teaching periods</p></div></article></div>
+<section class="schedule-card"><div class="schedule-legend"><span>Select a class to see details</span></div>
+    @if (Model.Count == 0) { <div class="schedule-empty"><span>▦</span><h2>No teaching schedule this semester</h2><p>No class sections assigned yet.</p></div> }
+    else
+    {
+        <div class="week-grid" style="grid-template-rows:58px repeat(@periodCount,58px)"><div class="corner">PERIOD / TIME</div>
+            @for (var day = 0; day < 7; day++)
+            {
+                var current = weekStart.AddDays(day);
+                <div class="day-head @(current.Date == DateTime.Today ? "is-today" : "")" style="grid-column:@(day + 2);grid-row:1"><strong>@dayNames[day]</strong><span>@current.ToString("dd/MM")</span></div>
+            }
+            @for (var period = 1; period <= periodCount; period++)
+            {
+                <div class="period" style="grid-column:1;grid-row:@(period + 1)"><strong>Period @period</strong><span>@(period <= times.Length ? times[period - 1] : "No hours yet")</span></div>
+                @for (var column = 2; column <= 8; column++) { <div class="grid-cell" style="grid-column:@column;grid-row:@(period + 1)"></div> }
+            }
+            @foreach (var item in Model.Where(x => x.DayOfWeek is >= 2 and <= 8 && x.StartPeriod >= 1))
+            {
+                courses.TryGetValue(item.CourseCode, out var course);
+                var duration = Math.Max(1, item.EndPeriod - item.StartPeriod + 1);
+                <button type="button" class="class-event event-course" style="grid-column:@item.DayOfWeek;grid-row:@(item.StartPeriod + 1) / span @duration" data-class-detail data-code="@item.SectionCode" data-course-code="@item.CourseCode" data-day="@item.DayOfWeek" data-start="@item.StartPeriod" data-end="@item.EndPeriod" data-course="@item.CourseCode · @(course?.NameVi ?? item.CourseCode)" data-faculty="@facultyName" data-room="@item.Room" data-credits="@(course?.TotalCredits ?? 0)" data-capacity="@counts.GetValueOrDefault(item.SectionCode) / @item.MaxCapacity" data-time="@dayNames[item.DayOfWeek-2] · Period @item.StartPeriod-@item.EndPeriod" data-conflict="false"><span class="event-code">@item.CourseCode</span><strong>@(course?.NameVi ?? item.CourseCode)</strong><span><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg> @item.Room</span><small>Period @item.StartPeriod-@item.EndPeriod</small></button>
+            }
+        </div>
+    }
+</section>
+<div class="detail-backdrop" data-detail-backdrop hidden></div><aside class="class-detail" data-detail-panel aria-hidden="true"><button type="button" class="detail-close" data-detail-close aria-label="Close">×</button><span class="detail-kicker">CLASS SECTION DETAILS</span><h2 data-detail-course></h2><p class="detail-code" data-detail-code></p><dl><div><dt>Lecturer</dt><dd data-detail-faculty></dd></div><div><dt>Time</dt><dd data-detail-time></dd></div><div><dt>Room</dt><dd data-detail-room></dd></div><div><dt>Credits</dt><dd data-detail-credits></dd></div><div><dt>Enrollment</dt><dd data-detail-capacity></dd></div></dl></aside>
+<script>
+(()=>{const panel=document.querySelector('[data-detail-panel]'),backdrop=document.querySelector('[data-detail-backdrop]');if(!panel)return;const close=()=>{panel.classList.remove('is-open');panel.setAttribute('aria-hidden','true');backdrop.hidden=true};document.querySelectorAll('[data-class-detail]').forEach(button=>button.addEventListener('click',()=>{for(const key of ['course','code','faculty','time','room','credits','capacity'])panel.querySelector(`[data-detail-${key}]`).textContent=button.dataset[key]||'';panel.querySelector('[data-detail-credits]').textContent=`${button.dataset.credits} credits`;backdrop.hidden=false;panel.classList.add('is-open');panel.setAttribute('aria-hidden','false')}));document.querySelector('[data-detail-close]').addEventListener('click',close);backdrop.addEventListener('click',close);document.addEventListener('keydown',event=>{if(event.key==='Escape')close()})})();
+</script>
+<script src="~/js/schedule-layout.js" asp-append-version="true"></script>
+<script src="~/js/schedule-agenda.js" asp-append-version="true"></script>

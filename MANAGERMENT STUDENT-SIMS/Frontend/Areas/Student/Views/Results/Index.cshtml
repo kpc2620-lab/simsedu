@@ -1,0 +1,8 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel
+@{
+    ViewData["Title"] = "Academic Results & GPA";
+    ViewData["Subtitle"] = "Track achievements and academic progress";
+    ViewData["ResultsArea"] = "Student";
+}
+<link rel="stylesheet" href="~/css/results.css" asp-append-version="true" />
+<partial name="_ResultsContent" model="Model" />

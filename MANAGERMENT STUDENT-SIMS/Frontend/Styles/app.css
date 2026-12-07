@@ -1,0 +1,334 @@
+/* Compiled locally. Keep legacy page behavior and use a prefix to avoid class collisions. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
+@source "../";
+@source not "../wwwroot/css";
+@source not "../wwwroot/lib";
+
+@theme inline {
+  --font-sans: var(--sims-font);
+  --color-brand: var(--sims-primary);
+  --color-brand-hover: var(--sims-primary-hover);
+  --color-canvas: var(--sims-canvas);
+  --color-surface: var(--sims-surface);
+  --color-copy: var(--sims-text);
+  --color-muted: var(--sims-text-muted);
+  --color-line: var(--sims-border-soft);
+
+  /* Design system v2: Tailwind utilities (tw:bg-ds-primary, tw:text-ds-muted, ...) đọc từ biến --ds-* trong tokens.css */
+  --color-ds-bg: var(--ds-bg);
+  --color-ds-surface: var(--ds-surface);
+  --color-ds-surface-muted: var(--ds-surface-muted);
+  --color-ds-text: var(--ds-text);
+  --color-ds-text-secondary: var(--ds-text-secondary);
+  --color-ds-muted: var(--ds-text-muted);
+  --color-ds-border: var(--ds-border);
+  --color-ds-border-strong: var(--ds-border-strong);
+  --color-ds-focus: var(--ds-focus);
+  --color-ds-primary: var(--ds-primary);
+  --color-ds-primary-hover: var(--ds-primary-hover);
+  --color-ds-primary-soft: var(--ds-primary-soft);
+  --color-ds-accent: var(--ds-accent);
+  --color-ds-accent-soft: var(--ds-accent-soft);
+  --color-ds-success: var(--ds-success);
+  --color-ds-success-soft: var(--ds-success-soft);
+  --color-ds-warning: var(--ds-warning);
+  --color-ds-warning-soft: var(--ds-warning-soft);
+  --color-ds-danger: var(--ds-danger);
+  --color-ds-danger-soft: var(--ds-danger-soft);
+  --color-ds-info: var(--ds-info);
+  --color-ds-info-soft: var(--ds-info-soft);
+  --radius-ds-sm: var(--ds-radius-sm);
+  --radius-ds-md: var(--ds-radius-md);
+  --radius-ds-lg: var(--ds-radius-lg);
+  --radius-ds-xl: var(--ds-radius-xl);
+  --shadow-ds-sm: var(--ds-shadow-sm);
+  --shadow-ds-md: var(--ds-shadow-md);
+  --shadow-ds-lg: var(--ds-shadow-lg);
+}
+
+/* Unlayered bridges give existing Razor components one Tailwind appearance.
+   Preflight is intentionally omitted; existing calendar/SVG geometry is retained. */
+.sims-tailwind {
+  @apply tw:font-sans tw:text-sm tw:antialiased tw:text-copy tw:bg-canvas;
+  --portal-card-radius: 0.875rem;
+  --portal-gap: 1.25rem;
+  --portal-control-height: 2.5rem;
+  --portal-card-shadow: 0 1px 3px rgb(15 23 42 / 0.025), 0 6px 20px rgb(15 23 42 / 0.025);
+  margin: 0;
+  min-width: 0;
+}
+.sims-tailwind *, .sims-tailwind *::before, .sims-tailwind *::after { box-sizing: border-box; }
+.sims-tailwind [hidden] { display: none !important; }
+.sims-tailwind.sims-role .sims-viewport {
+  @apply tw:mx-auto tw:grid tw:w-full tw:min-w-0 tw:min-h-screen;
+  max-width: 100%;
+  grid-template-columns: 256px minmax(0, 1fr);
+}
+.sims-tailwind .sims-workspace { @apply tw:w-full tw:min-w-0; }
+.sims-tailwind.sims-role .sims-content {
+  @apply tw:mx-auto tw:w-full tw:min-w-0 tw:p-6;
+  max-width: 1600px;
+}
+.sims-tailwind.sims-role .sims-sidebar {
+  @apply tw:sticky tw:top-0 tw:flex tw:min-w-0 tw:flex-col tw:border-r tw:border-line tw:bg-surface;
+  width: 256px;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 1.25rem 0.875rem 0.875rem;
+  box-shadow: none;
+}
+.sims-tailwind .sims-sidebar .sims-brand {
+  @apply tw:flex tw:shrink-0 tw:items-center tw:gap-3 tw:border-0 tw:px-2 tw:pb-5;
+}
+.sims-tailwind .sims-brand strong { @apply tw:text-lg tw:font-bold; letter-spacing: 0.035em; }
+.sims-tailwind .sims-brand small { @apply tw:text-xs; letter-spacing: 0.05em; }
+.sims-tailwind .sims-brand__mark { @apply tw:shrink-0 tw:rounded-xl; }
+.sims-tailwind .sims-nav {
+  @apply tw:block tw:flex-1 tw:min-h-0 tw:overflow-y-auto tw:overflow-x-hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: none;
+  scrollbar-width: thin;
+  padding: 0 0.25rem 0.75rem;
+}
+.sims-tailwind .sims-nav__group {
+  @apply tw:mt-5 tw:mb-2 tw:px-2 tw:text-xs tw:font-bold tw:text-muted;
+  line-height: 1.4;
+  letter-spacing: 0.065em;
+}
+.sims-tailwind .sims-nav__item {
+  @apply tw:mb-1 tw:flex tw:items-center tw:gap-3 tw:rounded-lg tw:px-3 tw:py-2 tw:text-sm tw:font-medium;
+  min-height: 42px;
+  line-height: 1.35;
+  transition: background-color 150ms, color 150ms;
+}
+.sims-tailwind .sims-nav__item.is-active {
+  @apply tw:bg-brand tw:text-white tw:shadow-sm;
+  min-height: 42px;
+}
+.sims-tailwind .sims-nav__item:not(.is-active):hover { background: var(--sims-primary-soft); color: var(--sims-primary); }
+.sims-tailwind .sims-nav__icon { @apply tw:inline-flex tw:shrink-0 tw:items-center tw:justify-center; width: 20px; height: 20px; }
+.sims-tailwind .sims-nav__icon svg { width: 20px; height: 20px; }
+.sims-tailwind .sims-sidebar__footer {
+  @apply tw:static tw:mt-0 tw:shrink-0 tw:border-t tw:border-line tw:px-2 tw:pt-3 tw:text-xs;
+}
+.sims-tailwind .sims-header {
+  @apply tw:flex tw:min-w-0 tw:items-center tw:justify-between tw:gap-4 tw:border-b tw:border-line tw:bg-surface tw:px-6 tw:py-3;
+  height: auto;
+  min-height: 68px;
+}
+.sims-tailwind .sims-header__identity { @apply tw:min-w-0; }
+.sims-tailwind .sims-breadcrumb { @apply tw:flex tw:items-center tw:gap-2 tw:text-sm; }
+.sims-tailwind .sims-header__identity p { @apply tw:mt-1 tw:mb-0 tw:text-xs tw:text-muted; }
+.sims-tailwind .sims-header__actions { @apply tw:flex tw:min-w-0 tw:items-center tw:gap-3; }
+.sims-tailwind :is(.sims-global-search, .sims-header-semester) { @apply tw:rounded-lg tw:border tw:border-line tw:bg-surface; }
+.sims-tailwind .sims-profile { @apply tw:rounded-xl; }
+.sims-tailwind .sims-profile strong { @apply tw:text-sm tw:font-semibold; }
+.sims-tailwind .sims-profile small { @apply tw:text-xs tw:text-muted; }
+
+/* Shared headings, actions, cards and form surfaces for every role. */
+.sims-tailwind .sims-content :is(h1, .teacher-section-heading h2, .grade-heading h2, .attendance-heading h2, .teacher-home-heading h1) {
+  @apply tw:font-bold tw:text-copy;
+  font-size: 1.5rem !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.025em;
+}
+.sims-tailwind .sims-content :is(.sims-kicker, .result-kicker, .report-heading>div>span, .audit-heading>div>span) {
+  @apply tw:text-xs tw:font-bold;
+  letter-spacing: 0.08em;
+}
+.sims-tailwind .sims-content :is(.students-heading,.course-heading,.report-heading,.audit-heading,.at-head,.tuition-heading,.materials-heading,.teacher-section-heading,.teacher-home-heading) {
+  @apply tw:mb-5 tw:gap-4;
+}
+.sims-tailwind .sims-content :is(.students-panel,.course-panel,.users-panel,.user-detail,.faculty-panel,.assignment-config,.assignment-class-panel,.dashboard-card,.report-card,.audit-card,.permission-panel,.permission-card,.grade-panel,.grade-course-card,.grade-progress-card,.grade-distribution,.teacher-class-card,.teacher-summary>section,.result-card,.result-profile,.materials-card,.materials-list,.tuition-card,.at-card,.ar-box,.student-attendance-card,.attendance-code-panel) {
+  @apply tw:border tw:border-line tw:bg-surface;
+  border-radius: var(--portal-card-radius) !important;
+  box-shadow: var(--portal-card-shadow);
+}
+.sims-tailwind .sims-content :is(.dashboard-stats article,.report-kpis article,.students-stats article,.course-stats article,.user-stats article,.audit-stats article,.attendance-stats article,.teacher-home-summary article,.tuition-kpis article,.ar-stats article,.schedule-stats article) {
+  @apply tw:border tw:border-line tw:bg-surface;
+  border-radius: var(--portal-card-radius);
+  padding: 1.125rem 1.25rem;
+  box-shadow: var(--portal-card-shadow);
+}
+.sims-tailwind .sims-content :is(.students-stats,.course-stats,.user-stats,.audit-stats,.attendance-stats,.report-kpis,.dashboard-stats,.ar-stats,.tuition-kpis,.teacher-home-summary) {
+  gap: 1rem !important;
+}
+.sims-tailwind .sims-content :is(.dashboard-grid,.report-grid,.teacher-sections-layout,.grade-overview,.grade-summary,.e1-layout,.assignment-layout,.users-layout,.at-layout,.ar-layout,.teacher-home-grid) {
+  gap: var(--portal-gap) !important;
+  align-items: start;
+  min-width: 0;
+}
+.sims-tailwind .sims-content :is(.students-heading__actions,.course-heading__actions,.grade-actions,.teacher-export-actions,.materials-actions) {
+  @apply tw:flex tw:flex-wrap tw:items-center tw:gap-2;
+}
+.sims-tailwind .sims-content :is(.sims-button,.ar-primary,.ar-filters button,.at-approve,.e1-btn,.report-apply,.materials-primary,.faculty-primary),
+.sims-tailwind.sims-login-page .sims-button {
+  @apply tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:rounded-lg tw:px-4 tw:py-2 tw:text-sm tw:font-semibold;
+  min-height: var(--portal-control-height);
+  line-height: 1.25;
+  transition: background-color 150ms, box-shadow 150ms, transform 150ms;
+}
+.sims-tailwind .sims-button--primary, .sims-tailwind :is(.ar-primary,.at-approve) { @apply tw:border tw:border-transparent tw:bg-brand tw:text-white; }
+.sims-tailwind .sims-button--secondary { @apply tw:border tw:border-line tw:bg-surface tw:text-brand; }
+.sims-tailwind .sims-button--primary:hover:not(:disabled) { @apply tw:bg-brand-hover tw:shadow-sm; }
+.sims-tailwind .sims-button--secondary:hover { background: var(--sims-primary-soft); }
+.sims-tailwind :is(button,a,input,select,textarea):focus-visible { outline: 2px solid var(--sims-primary); outline-offset: 3px; }
+.sims-tailwind :is(button,input,select,textarea):disabled,
+.sims-tailwind [aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.sims-tailwind .sims-content :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), select),
+.sims-tailwind .sims-field input {
+  @apply tw:rounded-lg tw:border tw:border-line tw:bg-surface tw:text-sm tw:text-copy;
+  min-height: var(--portal-control-height);
+  max-width: 100%;
+  padding: 0.5rem 0.75rem;
+  line-height: 1.4;
+}
+.sims-tailwind .sims-field input { padding-left: 2.5rem; }
+.sims-tailwind .sims-content textarea {
+  @apply tw:rounded-lg tw:border tw:border-line tw:bg-surface tw:p-3 tw:text-sm;
+}
+.sims-tailwind :is(input,textarea)::placeholder { @apply tw:text-slate-400; }
+.sims-tailwind .sims-content :is(label,.sims-field>label) { font-size: 0.8125rem; }
+.sims-tailwind .sims-content :is(.students-filters,.course-filters,.user-filters,.audit-filters,.ar-filters,.at-filters,.teacher-section-toolbar,.attendance-selector) {
+  @apply tw:gap-3;
+}
+.sims-tailwind :is(.sims-badge,.at-status,.ar-status,.report-status,.result-badge,.user-role) {
+  @apply tw:inline-flex tw:items-center tw:rounded-md tw:px-2 tw:py-1 tw:text-xs tw:font-semibold;
+  line-height: 1.2;
+}
+.sims-tailwind .sims-content :is(.sims-table-wrap,.students-table-wrap,.course-table-wrap,.users-table-wrap,.faculty-table-wrap,.grade-table-wrap,.attendance-table-wrap,.ar-table-wrap,.audit-table-wrap,.result-table-wrap,.report-table-wrap,.dashboard-table-wrap,.permission-table-wrap) {
+  @apply tw:min-w-0 tw:max-w-full tw:overflow-x-auto;
+  overscroll-behavior-inline: contain;
+}
+.sims-tailwind .sims-content table:not(#at-classes) { @apply tw:w-full tw:border-collapse; }
+.sims-tailwind .sims-content table:not(#at-classes) th {
+  @apply tw:px-4 tw:py-3 tw:text-left tw:text-xs tw:font-semibold tw:text-muted;
+  background: var(--sims-surface-subtle);
+  border-bottom: 1px solid var(--sims-border-soft);
+}
+.sims-tailwind .sims-content table:not(#at-classes) td {
+  @apply tw:px-4 tw:py-3 tw:text-sm;
+  border-bottom: 1px solid var(--sims-border-soft);
+  vertical-align: middle;
+}
+.sims-tailwind .sims-content table:not(#at-classes) tbody tr:hover { background-color: color-mix(in srgb, var(--sims-primary-soft) 45%, white); }
+.sims-tailwind :is(.sims-pagination,.students-pagination nav) { @apply tw:flex tw:items-center tw:gap-1; }
+.sims-tailwind .sims-pagination a { @apply tw:inline-flex tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-line tw:text-sm; min-width: 34px; min-height: 34px; }
+.sims-tailwind .sims-pagination .is-active { @apply tw:border-transparent tw:bg-brand tw:text-white; }
+.sims-tailwind .sims-content :is(.teacher-empty,.sims-table__empty,.ar-empty,.dashboard-empty,.result-empty,.materials-empty) {
+  @apply tw:px-5 tw:py-8 tw:text-center tw:text-sm tw:text-muted;
+}
+.sims-tailwind dialog {
+  @apply tw:border tw:border-line tw:bg-surface;
+  border-radius: 1rem;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  box-shadow: 0 24px 70px rgb(15 23 42 / 0.2);
+}
+.sims-tailwind dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(2px); }
+
+/* Specialised academic surfaces share the design system, while keeping data geometry. */
+.sims-tailwind .grade-score, .sims-tailwind .grade-note { font-variant-numeric: tabular-nums; }
+.sims-tailwind .grade-table td, .sims-tailwind .grade-table th { text-align: center !important; }
+.sims-tailwind .grade-table :is(td,th):nth-child(2), .sims-tailwind .grade-table :is(td,th):nth-child(3) { text-align: left !important; }
+.sims-tailwind .teacher-class-card, .sims-tailwind .at-visual-card {
+  padding: 1.125rem !important;
+}
+.sims-tailwind :is(.teacher-class-progress,.av-metrics) { @apply tw:rounded-lg; }
+.sims-tailwind .at-visual-card .av-title { @apply tw:text-base tw:font-semibold; }
+.sims-tailwind :is(.av-credit,.av-status,.av-room,.av-code,.teacher-tag,.teacher-class-status) { font-size: 0.75rem; line-height: 1.3; }
+.sims-tailwind .at-class-card-screen .at-layout { grid-template-columns: minmax(0,1fr); }
+.sims-tailwind :is(.teacher-class-card>footer,.av-footer) { @apply tw:flex tw:flex-wrap tw:items-center tw:gap-2; }
+.sims-tailwind .class-event { border-radius: 0.625rem; }
+.sims-tailwind .class-event :is(strong,span,small) { line-height: 1.35; }
+.sims-tailwind .sims-content :is(.teacher-summary,.at-panel,.assignment-side,.e1-slip) { margin-top: 0; align-self: start; }
+.sims-tailwind .sims-content :is(.quality-card,.quality-table-card,.teacher-home-card,.attendance-panel,.attendance-report-card,.attendance-warning-panel,.assignment-card,.e1-course-card,.schedule-card,.result-search-card,.audit-detail-panel) {
+  @apply tw:border tw:border-line tw:bg-surface;
+  border-radius: var(--portal-card-radius);
+  box-shadow: var(--portal-card-shadow);
+}
+.sims-tailwind .sims-content :is(.quality-kpis article,.admin-schedule-stats article,.teacher-heading-stats>div,.grade-kpis article) {
+  @apply tw:rounded-xl tw:border tw:border-line tw:bg-surface tw:p-4;
+}
+.sims-tailwind .sims-content :is(.quality-kpis,.admin-schedule-stats,.teacher-heading-stats,.grade-kpis) { gap: 1rem; }
+.sims-tailwind .sims-content :is(.quality-filters,.admin-schedule-filters,.assignment-filters,.e1-filters,.teacher-section-filters) { gap: 0.75rem; }
+.sims-tailwind .sims-content :is(.quality-empty,.teacher-home-empty,.assignment-empty,.audit-empty,.e1-empty,.faculty-empty) {
+  @apply tw:px-5 tw:py-8 tw:text-center tw:text-sm tw:text-muted;
+}
+.sims-tailwind .sims-content .attendance-warning-panel {
+  background: var(--sims-warning-soft);
+  color: var(--sims-warning-text);
+}
+.sims-tailwind .sims-content :is(.dashboard-card h2,.quality-card h2,.report-card h2,.teacher-home-card h2,.materials-card h2,.attendance-report-card h2,.tuition-card h2,.result-card h2) {
+  @apply tw:text-base tw:font-semibold;
+  line-height: 1.4;
+}
+.sims-tailwind .sims-content :is(.sims-table-wrap,.students-table-wrap,.course-table-wrap,.users-table-wrap,.faculty-table-wrap,.grade-table-wrap,.attendance-table-wrap,.ar-table-wrap,.audit-table-wrap,.result-table-wrap,.report-table-wrap,.dashboard-table-wrap,.permission-table-wrap):focus-visible {
+  outline: 2px solid var(--sims-primary); outline-offset: 2px;
+}
+
+/* Login, profile, shared development and access-denied pages. */
+.sims-tailwind.sims-login-page .sims-login-shell { width: 100%; min-width: 0; min-height: 100dvh; }
+.sims-tailwind.sims-login-page .sims-login-main { @apply tw:flex tw:items-center tw:justify-center tw:px-8 tw:py-10; }
+.sims-tailwind.sims-login-page .sims-login-card { width: 100%; max-width: 430px; }
+.sims-tailwind.sims-login-page .sims-field { @apply tw:mb-4; }
+.sims-tailwind.sims-login-page .sims-field>label { @apply tw:mb-2 tw:block tw:text-sm tw:font-semibold; }
+.sims-tailwind.sims-login-page .sims-login-submit { width: 100%; }
+.sims-tailwind.sims-login-page .sims-sso-actions { @apply tw:grid tw:grid-cols-2 tw:gap-3; }
+.sims-tailwind.sims-login-page .sims-sso-actions :is(a,button) { @apply tw:rounded-lg tw:border tw:border-line tw:text-sm; min-height: 40px; }
+.sims-tailwind .sims-denied { @apply tw:rounded-2xl tw:border tw:border-line tw:bg-surface tw:p-8 tw:shadow-sm; }
+
+@media (max-width: 1100px) {
+  .sims-tailwind .sims-content :is(.dashboard-grid,.report-grid,.users-layout,.teacher-sections-layout,.e1-layout,.grade-overview,.grade-summary,.ar-layout,.assignment-layout,.teacher-home-grid) {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+  .sims-tailwind .sims-content :is(.at-filters,.ar-filters,.user-filters,.students-filters,.course-filters,.audit-filters) { @apply tw:flex tw:flex-wrap; }
+  .sims-tailwind .sims-content :is(.at-filters,.ar-filters,.user-filters,.students-filters,.course-filters,.audit-filters)>* { flex: 1 1 180px; min-width: 0; }
+  .sims-tailwind .sims-global-search { display: none; }
+}
+@media (max-width: 900px) {
+  .sims-tailwind.sims-role .sims-viewport { display: block; }
+  .sims-tailwind.sims-role .sims-sidebar {
+    position: fixed; inset: 0 auto 0 0; z-index: 1001;
+    width: min(256px, calc(100vw - 40px));
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 180ms, visibility 180ms;
+  }
+  .sims-tailwind.sims-sidebar-open .sims-sidebar { transform: translateX(0); visibility: visible; }
+  .sims-tailwind.sims-sidebar-open { overflow: hidden; }
+  .sims-tailwind .sims-mobile-menu { @apply tw:grid tw:shrink-0 tw:place-items-center tw:rounded-lg tw:border tw:border-line tw:bg-surface; width: 40px; height: 40px; }
+  .sims-tailwind .sims-header { @apply tw:gap-2 tw:px-4; }
+}
+@media (max-width: 767px) {
+  .sims-tailwind.sims-role .sims-content { @apply tw:p-4; }
+  .sims-tailwind .sims-header__identity p, .sims-tailwind .sims-profile :is(strong,small,.sims-profile__chevron) { display: none; }
+  .sims-tailwind .sims-header__actions { @apply tw:gap-2; }
+  .sims-tailwind .sims-profile { min-width: 0; padding: 0; }
+  .sims-tailwind .sims-header-semester { max-width: 160px; }
+  .sims-tailwind .sims-header-semester select { max-width: 140px; font-size: 0.75rem; }
+  .sims-tailwind .sims-content :is(.students-heading,.course-heading,.at-head,.report-heading,.teacher-section-heading,.audit-heading) { @apply tw:flex tw:flex-wrap tw:items-start; }
+  .sims-tailwind .sims-content :is(.dashboard-stats,.students-stats,.course-stats,.user-stats,.audit-stats,.attendance-stats,.report-kpis,.ar-stats,.tuition-kpis) { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .sims-tailwind .sims-content :is(.student-form-grid,.course-form-grid,.course-weight-grid,.faculty-form,.assignment-config__grid,.teacher-class-progress,.av-metrics) { grid-template-columns: minmax(0,1fr) !important; }
+  .sims-tailwind .sims-content :is(.teacher-export-actions,.grade-actions,.ar-period,.at-head>div:last-child) { @apply tw:flex tw:flex-wrap; }
+  .sims-tailwind .sims-content :is(.sims-button,.ar-primary,.at-approve,.av-links button,.av-links a) { min-height: 40px; }
+  .sims-tailwind.sims-login-page .sims-login-shell { display: block; }
+  .sims-tailwind.sims-login-page .sims-login-brand { padding: 1.5rem; min-height: auto; }
+  .sims-tailwind.sims-login-page .sims-login-main { @apply tw:px-5 tw:py-8; min-height: auto; }
+  .sims-tailwind .teacher-class-description { @apply tw:flex-wrap; }
+}
+@media (max-width: 440px) {
+  .sims-tailwind .sims-header { @apply tw:flex-wrap; }
+  .sims-tailwind .sims-breadcrumb { font-size: 0.75rem; }
+  .sims-tailwind .sims-content :is(.dashboard-stats,.students-stats,.course-stats,.user-stats,.audit-stats,.attendance-stats,.report-kpis,.ar-stats,.tuition-kpis) { grid-template-columns: minmax(0,1fr) !important; }
+  .sims-tailwind.sims-login-page .sims-sso-actions { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sims-tailwind *, .sims-tailwind *::before, .sims-tailwind *::after { transition-duration: 0ms !important; scroll-behavior: auto !important; }
+}
+/* Preserve sidebar position across full MVC navigation without snap or anchoring jumps. */
+.sims-tailwind .sims-nav{scroll-behavior:auto!important;scroll-snap-type:none!important;overflow-anchor:none}

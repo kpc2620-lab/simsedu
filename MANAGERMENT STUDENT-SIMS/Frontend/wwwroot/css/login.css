@@ -1,0 +1,106 @@
+/* Trang đăng nhập / quên mật khẩu: nút Google, đường phân cách và các điều chỉnh tương phản.
+   Bố cục trang giữ nguyên như site.css; màu lấy từ token --ds-* (tokens.css). */
+.login-google {
+  width: 100%; min-height: var(--ds-control-h); height: auto;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  border: 1px solid var(--ds-border-strong); border-radius: 999px;
+  background: var(--ds-surface); color: var(--ds-text);
+  font: inherit; font-weight: 700; cursor: pointer;
+  transition: background-color var(--ds-duration-fast) ease-out, border-color var(--ds-duration-fast) ease-out;
+}
+.login-google:hover:not(:disabled) { background: var(--ds-primary-soft); border-color: var(--ds-primary); }
+.login-google:disabled { cursor: not-allowed; opacity: .55; }
+.login-google svg { width: 22px; height: 22px; }
+.login-note { margin: 8px 0 0; color: var(--ds-text-muted); font-size: 13px; text-align: center; }
+.login-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--ds-text-muted); font-size: 13px; }
+.login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: var(--ds-border); }
+
+/* Ô nhập: viền đạt 3:1, cùng chiều cao với nút */
+.sims-tailwind.sims-login-page .sims-field input { min-height: var(--ds-control-h); border-color: var(--ds-border-strong); }
+.sims-tailwind.sims-login-page .sims-field input:focus-visible { border-color: var(--ds-focus); box-shadow: 0 0 0 3px rgb(37 99 235 / .2); outline: none; }
+.sims-tailwind.sims-login-page .sims-input-icon { color: var(--ds-text-muted); }
+/* Ô không có icon (trang Quên mật khẩu): chữ bắt đầu sát lề như các ô khác */
+.sims-tailwind.sims-login-page .sims-field:not(:has(.sims-input-icon)) input { padding-left: var(--ds-space-3); }
+
+/* Nút ẩn/hiện mật khẩu: căn giữa theo chiều dọc, vùng bấm đủ lớn */
+/* (.sims-password-toggle nằm trong components.css để dùng chung mọi trang) */
+
+/* Liên kết "Quên mật khẩu?" / "Quay lại đăng nhập" */
+.sims-tailwind.sims-login-page .sims-login-options a,
+.sims-tailwind.sims-login-page .sims-login-card a:not(.sims-button) {
+  display: inline-flex; align-items: center; min-height: 32px;
+  color: var(--ds-primary); font-weight: 600; text-underline-offset: 3px;
+}
+.sims-tailwind.sims-login-page .sims-login-card a:not(.sims-button):hover { text-decoration: underline; }
+
+@media (max-width: 767px) {
+  .sims-tailwind.sims-login-page :is(.sims-login-options a, .sims-login-card a:not(.sims-button)) { min-height: 44px; }
+  .sims-tailwind.sims-login-page .sims-login-card { padding-inline: var(--ds-space-4); }
+}
+
+/* Panel trái trang đăng nhập: GIỮ NGUYÊN màu nền và đường cong của site.css, chỉ thêm ảnh sinh viên.
+   Ảnh neo đáy, căn giữa, rộng tối đa 92% panel. Phần trên của ảnh trong suốt nên được phép nằm dưới đoạn mô tả
+   (chữ có z-index cao hơn); chiều cao ảnh chừa ~240px phía trên để không đè lên tiêu đề. */
+.sims-tailwind.sims-login-page .sims-login-brand { position: relative; overflow: hidden; }
+.sims-tailwind.sims-login-page .sims-login-hero { z-index: 0; width: 92%; max-height: calc(100% - 240px); }
+.sims-tailwind.sims-login-page .sims-login-brand > div:first-child { position: relative; z-index: 1; }
+
+/* Dưới 1024px (điện thoại, máy tính bảng): ẩn panel trái, chỉ hiện form. */
+@media (max-width: 1023px) {
+  .sims-tailwind.sims-login-page .sims-login-brand { display: none !important; }
+  .sims-tailwind.sims-login-page .sims-login-shell { display: block !important; grid-template-columns: none; }
+}
+
+/* Khối thương hiệu chỉ còn logo + "SOLARIS UNIVERSITY" một dòng: căn giữa theo chiều dọc với logo 56px,
+   chữ 22px đậm, giãn chữ nhẹ. Tiêu đề lớn cách khối thương hiệu 64px (trước 105px khi còn 2 dòng phụ). */
+.sims-tailwind.sims-login-page .sims-login-brand .sims-brand { display: flex; align-items: center; gap: 16px; }
+.sims-tailwind.sims-login-page .sims-login-brand .sims-login-name { display: block; color: #fff; font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: .04em; }
+.sims-tailwind.sims-login-page .sims-login-copy { margin-top: 64px; max-width: 520px; }
+.sims-tailwind.sims-login-page .sims-login-copy h1 { margin: 0; font-size: 42px; line-height: 1.15; }
+.sims-tailwind.sims-login-page .sims-login-hero { max-height: calc(100% - 300px); }
+
+
+/* Trang Đăng nhập (--portal), theo bản thiết kế đã duyệt:
+   - Ảnh hero-illustration.png phủ TOÀN BỘ panel (object-cover, neo đáy, căn giữa) và làm nền luôn;
+     panel và ảnh cùng tỉ lệ ~1:1 nên ảnh hiện gần như trọn vẹn, không có đường cắt ngang.
+   - Cụm logo + "SOLARIS UNIVERSITY" và tiêu đề "Academic Portal" nằm đè lên vùng trời phía trên của ảnh
+     (vùng chỉ có màu nền, không có hình), giữa panel theo chiều ngang, chữ canh trái trong cụm.
+   - Màu nền dự phòng lấy mẫu từ góc trên ảnh, chỉ lộ ra khi ảnh chưa tải. */
+.sims-tailwind.sims-login-page--portal {
+  --login-panel-bg: #dbeafe;
+  --login-navy: #13307a;
+}
+.sims-tailwind.sims-login-page--portal .sims-login-brand--light {
+  position: relative;
+  overflow: hidden;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 100vh;
+  padding: clamp(40px, 6.5vh, 64px) 24px 0;
+  background: var(--login-panel-bg);
+  box-shadow: none;
+  color: var(--login-navy);
+}
+.sims-tailwind.sims-login-page--portal .sims-login-brand--light::before { content: none; }
+.sims-tailwind.sims-login-page--portal .sims-login-brand--light .sims-login-hero {
+  position: absolute; inset: 0; z-index: 0;
+  transform: none; translate: none;
+  width: 100%; height: 100%; max-height: none;
+  margin: 0;
+  object-fit: cover; object-position: center bottom;
+}
+.sims-tailwind.sims-login-page--portal .sims-login-brand__top {
+  position: relative; z-index: 1; flex: none;
+  width: fit-content; max-width: 100%; margin-inline: auto;
+}
+.sims-tailwind.sims-login-page--portal .sims-login-brandline { display: flex; align-items: center; gap: clamp(12px, 1.4vw, 24px); }
+.sims-tailwind.sims-login-page--portal .sims-login-brandline img {
+  width: clamp(40px, 2.9vw, 56px); height: clamp(40px, 2.9vw, 56px); object-fit: contain; flex: none;
+}
+.sims-tailwind.sims-login-page--portal .sims-login-brand--light .sims-login-name {
+  color: var(--login-navy); font-size: clamp(16px, 1.25vw, 24px); font-weight: 800; letter-spacing: .05em; line-height: 1.2; white-space: nowrap;
+}
+.sims-tailwind.sims-login-page--portal .sims-login-brand--light .sims-login-copy { margin-top: clamp(36px, 6vh, 64px); max-width: none; text-align: left; }
+.sims-tailwind.sims-login-page--portal .sims-login-brand--light .sims-login-copy h1 {
+  margin: 0; color: var(--login-navy); font-size: clamp(28px, 2.2vw, 44px); font-weight: 800; line-height: 1.1; letter-spacing: -.01em; white-space: nowrap;
+}

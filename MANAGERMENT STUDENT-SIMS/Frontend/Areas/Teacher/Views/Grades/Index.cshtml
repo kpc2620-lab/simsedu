@@ -1,0 +1,65 @@
+﻿@model TeacherGradesViewModel
+@{
+    var hasClass = Model.Classes.Count > 0;
+    var readOnly = User.IsInRole("Admin") || Model.IsLocked;
+    ViewData["Title"] = "Grade Entry & Course Assessment";
+    ViewData["Subtitle"] = hasClass ? $"Courses › Grade Entry › {Model.SelectedClass.CourseCode} · Group 01" : "Enter grades and finalize the course";
+    var maxDistribution = Math.Max(1, Model.Distribution.Values.DefaultIfEmpty().Max());
+    var enteredRows = Model.Rows.Where(x => x.IsEntered && x.ScoreTotal10.HasValue).ToList();
+    var average = enteredRows.Count == 0 ? 0 : Math.Round(enteredRows.Average(x => x.ScoreTotal10!.Value), 2);
+    var passed = enteredRows.Count(x => x.ScoreTotal10 >= 4);
+    var passRate = enteredRows.Count == 0 ? 0 : Math.Round(passed * 100m / enteredRows.Count, 1);
+    var highest = enteredRows.Count == 0 ? null : enteredRows.OrderByDescending(x => x.ScoreTotal10).First();
+    string LinkHint(GradeComponent component) => Model.LinkedAssignmentCounts.TryGetValue(component, out var count) ? $" · from {count} assignment(s)" : "";
+}
+@if (TempData["Success"] is string success) { <div class="sims-toast sims-toast--success"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> @success</div> }
+@if (TempData["Error"] is string error) { <div class="sims-toast sims-toast--error">! @error</div> }
+
+<section class="grade-heading">
+    <div><span class="grade-crumb">Courses › Grade Entry › <b>@(hasClass ? $"{Model.SelectedClass.CourseCode} · Group 01" : "No classes yet")</b></span><h2>Grade Entry &amp; Course Assessment</h2></div>
+    @if (hasClass) { <span class="grade-lock @(Model.IsLocked ? "is-locked" : "")">● @(Model.IsLocked ? "Grade sheet locked" : "Grade entry is open")</span> }
+</section>
+
+@if (!hasClass)
+{
+    <section class="teacher-empty"><strong>No assigned class sections</strong><span>This account has no classes to enter grades for.</span></section>
+}
+else
+{
+    <form method="get" class="grade-class-picker"><label>Choose class section<select name="sectionCode" onchange="this.form.submit()">@foreach (var item in Model.Classes) { <option value="@item.SectionCode" selected="@(item.SectionCode == Model.SelectedClass.SectionCode)">@item.SectionCode · @item.CourseCode</option> }</select></label></form>
+    <section class="grade-overview">
+        <article class="grade-course-card">
+            <div class="grade-course-title"><div><span><b>@Model.Course.CourseCode</b> • @Model.Course.TotalCredits Credits (Theory + Practice)</span><h3>@Model.Course.NameVi - Group 01</h3></div><i><svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8l10-5Zm-6 8.4V16l6 3 6-3v-4.6l-6 3-6-3Z"/></svg></i></div>
+        <div class="grade-course-meta"><div><i><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></i><span><small>ASSIGNED LECTURER</small><strong>@Model.FacultyName</strong></span></div><div><i><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></i><span><small>LOCATION &amp; TIME</small><strong>@Model.SelectedClass.Room (Day @Model.SelectedClass.DayOfWeek · Period @Model.SelectedClass.StartPeriod-@Model.SelectedClass.EndPeriod)</strong></span></div><div><i>♟</i><span><small>ENROLLMENT</small><strong>@Model.Rows.Count / @Model.SelectedClass.MaxCapacity students</strong></span></div></div>
+            <div class="grade-weights"><b><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> GRADING RULES:</b><span>Attendance: @(Model.Course.WeightAttendance * 100)%</span><span>Practice: @(Model.Course.WeightPractical * 100)%</span><span>Midterm: @(Model.Course.WeightMidterm * 100)%</span><span>Final exam: @(Model.Course.WeightFinal * 100)%</span></div>
+        </article>
+        <aside class="grade-progress-card"><header><span>GRADE COMPLETION PROGRESS</span><strong>@Model.ProgressPercent.ToString("0.#")%</strong></header><p>Entry and review completed for @Model.EnteredCount/@Model.Rows.Count students on the training list.</p><div class="grade-progress"><span style="width:@Model.ProgressPercent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></span></div><div class="grade-progress-caption"><span>Completed: @Model.EnteredCount</span><span>Incomplete: @Model.MissingCount</span></div><div class="grade-deadline">ⓘ Review the grade sheet carefully before locking: students see the grades as soon as it is locked.</div></aside>
+    </section>
+
+    <section class="grade-panel">
+        <div class="grade-toolbar">
+            <div class="grade-toolbar-main"><label>Visible columns: <select><option>All components (100%)</option></select></label><label class="grade-search"><svg class="sims-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg> <input type="search" placeholder="Search name, student ID..." data-grade-search /></label></div>
+        <div class="grade-actions"><form asp-action="Import" method="post" enctype="multipart/form-data" class="grade-import-form">@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@Model.SelectedClass.SectionCode" /><input type="file" name="csvFile" accept=".csv,text/csv" data-grade-file disabled="@readOnly" /><button class="sims-button sims-button--secondary" type="button" data-grade-import disabled="@readOnly">↥ Import Excel/CSV</button></form><a class="sims-button sims-button--secondary" asp-action="Export" asp-route-sectionCode="@Model.SelectedClass.SectionCode"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg> Export grade sheet</a></div>
+        </div>
+        <div class="grade-subtoolbar"><div class="grade-tabs"><button class="is-active" type="button" data-grade-filter="all">All (@Model.Rows.Count)</button><button type="button" data-grade-filter="missing">Required (@Model.MissingCount)</button><button type="button" data-grade-filter="failed">At risk of failing (@enteredRows.Count(x => x.ScoreTotal10 < 4))</button></div><div><button class="sims-button sims-button--secondary" form="gradeForm" type="submit" disabled="@readOnly">▣ Save draft</button><button class="sims-button sims-button--primary" form="lockForm" type="submit" disabled="@readOnly" title="Locks the grade sheet and publishes it to students right away">▣ Lock &amp; publish grades</button></div></div>
+        <form asp-action="Save" method="post" id="gradeForm" novalidate>@Html.AntiForgeryToken()<input type="hidden" name="SectionCode" value="@Model.SelectedClass.SectionCode" />
+            <div class="grade-table-wrap"><table class="grade-table"><thead><tr><th>STT</th><th>Student ID</th><th>Student full name</th><th>CC<small>(@(Model.Course.WeightAttendance * 100)%)@LinkHint(GradeComponent.Attendance)</small></th><th>TH<small>(@(Model.Course.WeightPractical * 100)%)@LinkHint(GradeComponent.Practical)</small></th><th>Midterm<small>(@(Model.Course.WeightMidterm * 100)%)@LinkHint(GradeComponent.Midterm)</small></th><th>Final<small>(@(Model.Course.WeightFinal * 100)%)@LinkHint(GradeComponent.Final)</small></th><th>Total<small>(10)</small></th><th>Letter</th><th>4-pt</th><th>Notes</th></tr></thead><tbody>
+            @for (var i = 0; i < Model.Rows.Count; i++) { var row = Model.Rows[i]; var failed = row.IsEntered && row.ScoreTotal10 < 4;
+                <tr data-grade-row data-entered="@row.IsEntered.ToString().ToLowerInvariant()" data-failed="@failed.ToString().ToLowerInvariant()"><td class="@(failed ? "grade-fail" : "")">@(i + 1)<input type="hidden" name="Entries[@i].EnrollmentId" value="@row.EnrollmentId" /></td><td><strong class="@(failed ? "grade-fail" : "")">@row.StudentCode</strong></td><td><div class="grade-student"><strong>@row.FullName</strong><small>@(string.IsNullOrWhiteSpace(row.Note) ? "Student" : row.Note)</small></div></td>
+                @foreach (var field in new[] { ("ScoreAttendance", row.ScoreAttendance, GradeComponent.Attendance), ("ScorePractical", row.ScorePractical, GradeComponent.Practical), ("ScoreMidterm", row.ScoreMidterm, GradeComponent.Midterm), ("ScoreFinal", row.ScoreFinal, GradeComponent.Final) }) {
+                    @* Linked components come only from assignment scores (server-side); they are shown, never posted. *@
+                    if (row.Linked.TryGetValue(field.Item3, out var linked)) { <td><strong class="@(failed ? "grade-fail" : "")">@(linked.IsComplete ? field.Item2?.ToString("0.##") ?? "—" : "Incomplete")</strong><small class="grade-field-error" style="color:inherit;opacity:.75">From assignments · @linked.Graded/@linked.Total graded</small></td> }
+                    else { <td><input class="grade-score @(failed ? "is-failed" : "")" type="number" min="0" max="10" step="0.1" name="Entries[@i].@field.Item1" value="@(field.Item2?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" disabled="@readOnly" /><small class="grade-field-error"></small></td> } }
+                <td><strong class="@(failed ? "grade-fail" : "")">@(row.ScoreTotal10?.ToString("0.##") ?? "—")</strong></td><td><span class="grade-letter grade-letter--@row.LetterGrade.Replace("+", "plus").ToLowerInvariant()">@(string.IsNullOrWhiteSpace(row.LetterGrade) ? "—" : row.LetterGrade)</span></td><td class="@(failed ? "grade-fail" : "")">@(row.ScoreGpa4?.ToString("0.#") ?? "—")</td><td><input class="grade-note @(failed ? "is-failed" : "")" name="Entries[@i].Note" value="@row.Note" placeholder="Add note" disabled="@readOnly" /></td></tr> }
+            </tbody></table></div>
+            <footer><span>Show all @Model.Rows.Count students in the class</span></footer>
+        </form>
+        <form asp-action="Lock" method="post" id="lockForm">@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@Model.SelectedClass.SectionCode" /></form>
+    </section>
+
+    <section class="grade-summary">
+        <article class="grade-distribution"><header><div><h3>Course grade distribution (Histogram)</h3><span>Based on @enteredRows.Count students have complete grades</span></div><div><b class="legend-pass"></b>Students passed <b class="legend-fail"></b>Failed</div></header><div class="grade-chart">@foreach (var item in Model.Distribution) { var height = item.Value * 100m / maxDistribution; <div><b>@item.Value</b><span class="@(item.Key == "F" ? "is-fail" : "")" style="height:@height.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></span><small>@item.Key</small></div> }</div></article>
+        <aside class="grade-kpis"><article class="grade-average"><small>AVERAGE SCORE (GPA 10)</small><strong>@average.ToString("0.00")</strong><span>↗ Current class results</span></article><div><article><small>PASS RATE</small><strong>@passRate.ToString("0.#")%</strong><span>@passed/@enteredRows.Count students</span></article><article><small>HIGHEST SCORE</small><strong>@(highest?.ScoreTotal10?.ToString("0.##") ?? "—")</strong><span>@(highest?.StudentCode ?? "None yet")</span></article></div><footer>♢ Valid digital signature<br /><b>@Model.SelectedClass.FacultyCode · Academic Board</b></footer></aside>
+    </section>
+}
+@section Scripts { <script src="~/js/grades.js" asp-append-version="true"></script> }

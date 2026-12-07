@@ -1,0 +1,69 @@
+﻿@model HeaderViewModel
+@using MANAGERMENT_STUDENT_SIMS.Contexts
+@inject INotificationContext NotificationContext
+@inject MANAGERMENT_STUDENT_SIMS.Services.SemesterService SemesterService
+@{
+    var routeArea = ViewContext.RouteData.Values["area"]?.ToString() ?? string.Empty;
+    var routeController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var routeAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? string.Empty;
+    var roleLabel = role switch { "Admin" => "Administrator", "Teacher" => "Lecturer", "Student" => "Student", _ => role };
+    var fullName = User.Identity?.Name?.Trim() ?? "";
+    var nameParts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    if (nameParts.Length >= 4 && nameParts[0].Equals(nameParts[2], StringComparison.OrdinalIgnoreCase))
+        fullName = string.Join(' ', nameParts.Skip(1));
+    var userId = int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var parsedUserId) ? parsedUserId : 0;
+    var notifications = userId > 0 ? await NotificationContext.GetByUser(userId) : [];
+    var unreadCount = notifications.Count(x => !x.IsRead);
+    var semesters = await SemesterService.GetSelectableNamesAsync();
+    var selectedSemester = semesters.FirstOrDefault(x => x.Equals(Context.Request.Query["semester"].ToString(), StringComparison.OrdinalIgnoreCase));
+    if (selectedSemester is null)
+    {
+        var currentSemester = (await SemesterService.GetCurrentAsync())?.Name;
+        selectedSemester = semesters.FirstOrDefault(x => x.Equals(currentSemester, StringComparison.OrdinalIgnoreCase)) ?? semesters.FirstOrDefault() ?? string.Empty;
+    }
+    var semesterTarget = role switch { "Admin" => Url.Action("Index", "Schedules", new { area = "Admin" }), "Teacher" => Url.Action("Schedule", "Sections", new { area = "Teacher" }), _ => Url.Action("Index", "Schedule", new { area = "Student" }) };
+    var semesterAware = (routeArea == "Admin" && ((routeController == "Schedules" && routeAction == "Index") || (routeController == "Reports" && routeAction == "Index") || (routeController == "Teaching" && routeAction == "Index"))) ||
+        (routeArea == "Teacher" && routeController == "Sections" && (routeAction == "Index" || routeAction == "Schedule")) ||
+        (routeArea == "Student" && routeController == "Schedule" && routeAction == "Index");
+}
+<header class="sims-header">
+    <button type="button" class="sims-mobile-menu" data-sidebar-toggle aria-label="Open menu" aria-controls="simsSidebar" aria-expanded="false"><svg class="sims-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="sims-header__identity">
+        <div class="sims-breadcrumb"><span>@Model.BreadcrumbRoot</span><b>/</b><strong title="@Model.Title">@Model.Title</strong></div>
+    </div>
+    <div class="sims-header__actions">
+        <label class="sims-header-semester"><span class="sims-header-semester__icon" aria-hidden="true"><svg class="sims-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></span><select aria-label="Choose a semester to view the schedule" data-semester-selector data-semester-target="@semesterTarget" data-semester-aware="@(semesterAware ? "true" : "false")">
+            @foreach (var semester in semesters) { <option value="@semester" selected="@(semester == selectedSemester)">@semester</option> }
+        </select></label>
+        @if (Model.ShowSearch)
+        {
+            @* Tìm nhanh (Admin): trang chức năng, students, giảng viên, môn học, lớp học phần, majors (Admin/Search).
+               Ctrl+K (or ⌘K) focuses the field – see js/global-search.js. *@
+            <form class="sims-global-search" role="search" method="get" asp-area="Admin" asp-controller="Search" asp-action="Index">
+                <label class="sims-global-search__field"><svg class="sims-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" placeholder="Find pages, students, lecturers, courses..." aria-label="Find pages, students, lecturers, courses, class sections" autocomplete="off" data-global-search value="@(routeArea == "Admin" && routeController == "Search" ? Context.Request.Query["q"].ToString() : "")" /><kbd>Ctrl K</kbd></label>
+            </form>
+        }
+        <details class="sims-notifications-menu" data-notifications-menu data-latest-url="@Url.Action("Latest", "Notifications", new { area = "" })">
+            <summary class="sims-icon-button" aria-label="Notifications" title="Notifications"><svg class="sims-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><span class="sims-notification-count" data-notification-count @(unreadCount == 0 ? "hidden" : "")>@unreadCount</span></summary>
+            <div class="sims-notifications-menu__panel"><strong>New notifications</strong><form hidden data-notification-token>@Html.AntiForgeryToken()</form><div data-notification-items data-notification-open-url="@Url.Action("Open", "Notifications", new { area = "" })">
+                @if (notifications.Count == 0) { <p>You have no notifications.</p> }
+                @foreach (var item in notifications.Take(5))
+                {
+                    <form asp-area="" asp-controller="Notifications" asp-action="Open" method="post"><input type="hidden" name="id" value="@item.Id" /><button type="submit" class="sims-notification-row @(item.IsRead ? "" : "is-unread")"><strong>@item.Title</strong><span>@item.Message</span><small>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small></button></form>
+                }
+            </div><a asp-area="" asp-controller="Notifications" asp-action="Index">View all notifications</a></div>
+        </details>
+        <details class="sims-profile-menu">
+            <summary class="sims-profile" aria-label="Account menu">
+                <span class="sims-avatar" style="position:relative;overflow:hidden">@(string.IsNullOrWhiteSpace(fullName) ? "U" : fullName[..1].ToUpperInvariant())<img src="@Url.Action("Avatar", "Account", new { area = "" })" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" onerror="this.remove()" /></span>
+                <span><strong>@fullName</strong><small>@roleLabel</small></span>
+                <span class="sims-profile__chevron" aria-hidden="true"><svg class="sims-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="sims-profile-menu__panel">
+                <a asp-area="" asp-controller="Account" asp-action="Profile">My Profile</a>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button type="submit">Sign out</button></form>
+            </div>
+        </details>
+    </div>
+</header>

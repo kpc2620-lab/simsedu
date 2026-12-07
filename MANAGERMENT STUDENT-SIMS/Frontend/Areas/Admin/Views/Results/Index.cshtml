@@ -1,0 +1,34 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel?
+@{
+    ViewData["Title"] = "Academic Results & GPA";
+    ViewData["Subtitle"] = "Student Grade Lookup";
+    ViewData["ResultsArea"] = "Admin";
+    var matches = ViewBag.Matches as IReadOnlyList<MANAGERMENT_STUDENT_SIMS.Models.Student> ?? [];
+}
+<link rel="stylesheet" href="~/css/results.css" asp-append-version="true" />
+<section class="result-search-card">
+    <h1>Academic Results &amp; GPA</h1>
+    <form method="get" asp-area="Admin" asp-controller="Results" asp-action="Index" class="result-search-form">
+        <input name="search" value="@ViewBag.Search" placeholder="Enter a student ID or full name" aria-label="Find student" />
+        <button type="submit">Search</button>
+    </form>
+    @if (matches.Count > 0)
+    {
+        <div class="result-search-list">
+            @foreach (var student in matches)
+            {
+                <a asp-area="Admin" asp-controller="Results" asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-studentCode="@student.StudentCode">
+                    <strong>@student.StudentCode</strong> · @student.FullName · @student.Major
+                </a>
+            }
+        </div>
+    }
+</section>
+@if (Model is not null)
+{
+    <partial name="_ResultsContent" model="Model" />
+}
+else if (matches.Count == 0)
+{
+    <div class="result-empty">Enter a student ID or name to pick a student and view results.</div>
+}

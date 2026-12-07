@@ -1,0 +1,24 @@
+﻿@using MANAGERMENT_STUDENT_SIMS.Models
+@{
+    var action = ViewData["SearchAction"]?.ToString() ?? "Index";
+    var matches = ViewBag.Matches as IReadOnlyList<Student> ?? [];
+}
+<section class="result-search-card">
+    <h2>Student Lookup</h2>
+    <p>Enter a student ID or name to view data. This page is read-only.</p>
+    <form method="get" asp-area="Admin" asp-controller="Results" asp-action="@action" class="result-search-form">
+        <input name="search" value="@ViewBag.Search" placeholder="Enter a student ID or full name" aria-label="Find student" />
+        <button type="submit">Search</button>
+    </form>
+    @if (matches.Count > 0)
+    {
+        <div class="result-search-list">
+            @foreach (var student in matches)
+            {
+                <a asp-area="Admin" asp-controller="Results" asp-action="@action" asp-route-search="@ViewBag.Search" asp-route-studentCode="@student.StudentCode">
+                    <strong>@student.StudentCode</strong> · @student.FullName · @student.Major
+                </a>
+            }
+        </div>
+    }
+</section>

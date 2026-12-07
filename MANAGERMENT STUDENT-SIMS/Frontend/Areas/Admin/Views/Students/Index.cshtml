@@ -1,0 +1,149 @@
+﻿@model StudentListViewModel
+@inject MANAGERMENT_STUDENT_SIMS.Services.PermissionService PermissionService
+@{
+    var canCreate = await PermissionService.HasPermission("Admin", "Sinh viên", "Thêm mới");
+    var canEdit = await PermissionService.HasPermission("Admin", "Sinh viên", "Sửa");
+    var canDelete = await PermissionService.HasPermission("Admin", "Sinh viên", "Xóa");
+    var canExport = await PermissionService.HasPermission("Admin", "Sinh viên", "Xuất file");
+    ViewData["Title"] = "Student Records & List";
+    ViewData["Subtitle"] = "Manage student identity records, academic progress and status";
+    var firstItem = Model.TotalItems == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var lastItem = Math.Min(Model.Page * Model.PageSize, Model.TotalItems);
+    string QueryForPage(int page) => Url.Action("Index", new { search = Model.Search, major = Model.Major, cohort = Model.Cohort, status = Model.Status, page, pageSize = Model.PageSize }) ?? "#";
+    var studentCodesJson = System.Text.Json.JsonSerializer.Serialize(Model.StudentCodes);
+    var createdUsername = TempData["CreatedAccountUsername"] as string;
+    var createdPassword = TempData["CreatedAccountPassword"] as string;
+}
+
+@if (TempData["Success"] is string success)
+{
+    <div class="sims-toast sims-toast--success"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> @success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="sims-toast sims-toast--error">! @error</div>
+}
+@if (!string.IsNullOrWhiteSpace(createdUsername) && !string.IsNullOrWhiteSpace(createdPassword))
+{
+    <section class="student-created-account" role="status">
+        <div><strong>New account details</strong><span>This information is shown only once. Note it down before leaving the page.</span></div>
+        <dl><dt>Username</dt><dd>@createdUsername</dd><dt>Initial password</dt><dd>@createdPassword</dd></dl>
+    </section>
+}
+
+<section class="students-heading">
+    <div><h1>Profile &amp; Student List</h1><span class="sims-kicker sims-kicker--blue">@Model.TotalCount students</span></div>
+    <div class="students-heading__actions">
+        @if (canExport) { <a class="sims-button sims-button--secondary" asp-action="Export" asp-route-search="@Model.Search" asp-route-major="@Model.Major" asp-route-cohort="@Model.Cohort" asp-route-status="@Model.Status"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg> Export Excel/CSV</a> }
+        <button class="sims-button sims-button--secondary" type="button" disabled>⇧ Import student list</button>
+        @if (canCreate) { <button class="sims-button sims-button--primary" type="button" data-student-create>＋ Add student</button> }
+    </div>
+</section>
+
+<section class="students-stats" aria-label="Student statistics">
+    <article><i class="student-stat-icon student-stat-icon--blue"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></i><div><span>STUDYING</span><strong>@Model.ActiveCount</strong><small>Active profiles</small></div></article>
+    <article><i class="student-stat-icon student-stat-icon--red"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg></i><div><span>ACADEMIC WARNING</span><strong class="text-danger">@Model.WarningCount</strong><small>By profile status</small></div></article>
+    <article><i class="student-stat-icon student-stat-icon--amber"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><div><span>RESERVED / DEFERRED</span><strong>@Model.PausedCount</strong><small>Has scheduled actions</small></div></article>
+    <article><i class="student-stat-icon student-stat-icon--violet">★</i><div><span>SCHOOL-WIDE GPA</span><strong>@Model.AverageCpa.ToString("0.00")</strong><small>4-point GPA</small></div></article>
+</section>
+
+<section class="students-panel">
+    <form method="get" class="students-filters">
+        <label class="students-search"><span><svg class="sims-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span><input name="search" value="@Model.Search" placeholder="Search by student ID, name, email, phone..." /></label>
+        <select name="major"><option value="">All majors</option>@foreach (var item in Model.Majors) { <option value="@item" selected="@(item == Model.Major)">@item</option> }</select>
+        <select name="cohort"><option value="">Lock (All)</option>@foreach (var item in Model.Cohorts) { <option value="@item" selected="@(item == Model.Cohort)">@item</option> }</select>
+        <select name="status"><option value="">Status (All)</option>@foreach (var item in Model.Statuses) { <option value="@item" selected="@(item == Model.Status)">@item</option> }</select>
+        <button class="sims-button sims-button--primary" type="submit">Filter</button>
+        <a class="students-clear" asp-action="Index">Clear all filters</a>
+    </form>
+    <div class="students-tabs" aria-label="Quick filter by training program">
+        <a class="is-active" asp-action="Index" asp-route-search="@Model.Search" asp-route-major="@Model.Major" asp-route-cohort="@Model.Cohort" asp-route-status="@Model.Status">All programs</a>
+        <button type="button" disabled title="No training program data yet">High-quality program</button>
+        <button type="button" disabled title="No training program data yet">Standard (Standard)</button>
+        <button type="button" disabled title="No training program data yet">International partnership</button>
+    </div>
+    <div class="students-bulk" data-bulk-bar hidden><strong><span data-selected-count>0</span> students selected</strong><span>Bulk actions</span><div><button type="button"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg> Export list</button><button type="button">✎ Update status</button><button type="button" class="is-danger">♲ Delete selected</button><button type="button" data-clear-selection>× Deselect</button></div></div>
+
+    <div class="students-table-wrap">
+        <table class="students-table">
+            <thead><tr><th><input type="checkbox" aria-label="Select all" data-select-all /></th><th>Student ID</th><th>Full name</th><th>Major / Lock</th><th>Cumulative GPA</th><th>Credit progress</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            @if (Model.Students.Count == 0)
+            {
+                <tr><td colspan="8" class="sims-table__empty">No matching students found.</td></tr>
+            }
+            @foreach (var student in Model.Students)
+            {
+                var statusText = student.AcademicStatus switch { AcademicStatus.Studying => "Studying", AcademicStatus.AcademicWarning => "Academic warning", AcademicStatus.Reserved => "Reserved", AcademicStatus.Graduated => "Graduated", _ => "Suspended" };
+                var badge = student.AcademicStatus == AcademicStatus.Studying ? "success" : student.AcademicStatus == AcademicStatus.Reserved ? "warning" : "danger";
+                <tr>
+                    <td><input type="checkbox" aria-label="Select @student.StudentCode" data-row-select /></td>
+                    <td><strong class="student-code">@student.StudentCode</strong></td>
+                    <td><div class="student-person"><span class="student-avatar">@student.FullName.Trim().Substring(0, 1)</span><span><strong>@student.FullName</strong><small>@student.Email</small><small>@student.Phone</small></span></div></td>
+                    <td><strong>@student.Major</strong><small>Lock: @student.Cohort</small></td>
+                    <td><strong class="student-gpa @(student.Cpa < 2 ? "is-low" : "")">@student.Cpa.ToString("0.00") / 4.0</strong><small>@(student.Cpa >= 3.6m ? "Excellent" : student.Cpa >= 3.2m ? "Good" : student.Cpa >= 2.5m ? "Fair" : student.Cpa >= 2m ? "Average" : "Warning")</small></td>
+                    <td><div class="student-progress"><span><b>@student.CumulativeCredits</b> / 135 TC</span><div><i style="width:@Math.Min(100, student.CumulativeCredits * 100 / 135)%"></i></div></div></td>
+                    <td><span class="sims-badge sims-badge--@badge">● @statusText</span></td>
+                    <td><div class="student-actions">
+                        <button type="button" title="View profile" aria-label="View profile" data-student-view><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+                        @if (canEdit) { <button type="button" title="Edit" data-student-edit
+                                data-id="@student.Id" data-code="@student.StudentCode" data-name="@student.FullName"
+                                data-birth="@student.DateOfBirth.ToString("yyyy-MM-dd")" data-gender="@student.Gender"
+                                data-email="@student.Email" data-phone="@student.Phone" data-major="@student.Major"
+                                data-cohort="@student.Cohort" data-status="@statusText" aria-label="Edit"><svg viewBox="0 0 24 24"><path d="m4 16-.8 4 4-.8L18.5 7.9l-3.2-3.2L4 16Z"/><path d="m13.8 6.2 3.2 3.2"/></svg></button> }
+                        @if (canDelete) { <form asp-action="Delete" method="post" data-delete-form data-student-name="@student.FullName"><input type="hidden" name="id" value="@student.Id" /><button type="submit" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button></form> }
+                    </div></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <footer class="students-pagination">
+        <span>Showing @firstItem–@lastItem of @Model.TotalItems students</span>
+        <form method="get"><input type="hidden" name="search" value="@Model.Search" /><input type="hidden" name="major" value="@Model.Major" /><input type="hidden" name="cohort" value="@Model.Cohort" /><input type="hidden" name="status" value="@Model.Status" /><label>Rows: <select name="pageSize" onchange="this.form.submit()"><option selected="@(Model.PageSize == 10)">10</option><option selected="@(Model.PageSize == 20)">20</option><option selected="@(Model.PageSize == 50)">50</option></select></label></form>
+        <nav class="sims-pagination" aria-label="Pagination"><a class="@(Model.Page == 1 ? "is-disabled" : "")" href="@QueryForPage(Model.Page - 1)">‹</a>@for (var p = 1; p <= Model.TotalPages; p++) { <a class="@(p == Model.Page ? "is-active" : "")" href="@QueryForPage(p)">@(p)</a> }<a class="@(Model.Page == Model.TotalPages ? "is-disabled" : "")" href="@QueryForPage(Model.Page + 1)">›</a></nav>
+    </footer>
+</section>
+
+<dialog class="student-dialog" id="studentDialog">
+    <form method="post" id="studentForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" id="studentId" />
+        <header><div><span class="sims-kicker sims-kicker--blue">STUDENT PROFILE</span><h2 id="studentDialogTitle">Add new student</h2></div><button type="button" data-dialog-close aria-label="Close">×</button></header>
+        <div class="student-form-grid">
+            <label>Student ID *<input required readonly maxlength="20" name="StudentCode" id="studentCode" /></label>
+            <label>Full name *<input required maxlength="100" name="FullName" id="studentName" /></label>
+            <label>Date of birth *<input required type="date" name="DateOfBirth" id="studentBirth" /></label>
+            <label>Gender *<select name="Gender" id="studentGender">@* Stored values stay Vietnamese, as in students.csv; only the labels are English. *@<option value="Nam">Male</option><option value="Nữ">Female</option><option value="Khác">Other</option></select></label>
+            <label>Email *<input required type="email" name="Email" id="studentEmail" /></label>
+            <label>Phone number<input name="Phone" id="studentPhone" /></label>
+            <label>Major *<select required name="Major" id="studentMajor">@if (Model.FormMajors.Count == 0) { <option value="">No majors yet — create one in Major Management</option> }@foreach (var item in Model.FormMajors) { <option value="@item">@item</option> }</select></label>
+            <label>Cohort *<input required name="Cohort" id="studentCohort" list="studentCohortOptions" maxlength="3" pattern="[Kk][0-9]{2}" placeholder="VD: K24" autocomplete="off" title="Cohort format is K + 2 digits, e.g. K24" /><datalist id="studentCohortOptions">@foreach (var item in Model.FormCohorts) { <option value="@item"></option> }</datalist></label>
+            <label>Status *<select name="Status" id="studentStatus"><option>Studying</option><option>Academic warning</option><option>Reserved</option><option>Graduated</option></select></label>
+        </div>
+        <section class="student-account-form" data-account-section>
+            <div><h3>Login account</h3><span>The user is linked to the student profile and the password is stored as PBKDF2.</span></div>
+            <div class="student-form-grid">
+                <label>Username<input readonly maxlength="50" name="Username" id="studentUsername" title="The username is always the student ID" /><small>Always the same as the student ID.</small></label>
+                <label>Initial password *<span class="student-password-field"><input required minlength="8" type="password" name="InitialPassword" id="studentPassword" /><button type="button" data-password-toggle>Show</button></span></label>
+            </div>
+            <button class="sims-button sims-button--secondary" type="button" data-password-generate>Generate</button>
+        </section>
+        <footer><button class="sims-button sims-button--secondary" type="button" data-dialog-close>Cancel</button><button class="sims-button sims-button--primary" type="submit">Save profile</button></footer>
+    </form>
+    @* Separate form (forms cannot be nested): shown only when editing an existing student. *@
+    <form asp-action="SetPassword" method="post" class="student-account-form" data-set-password hidden onsubmit="return confirm('Set a new password for this student? The old password will stop working.')">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="studentCode" data-set-password-code />
+        <div><h3>Change login password</h3><span>Admin set a new password for the student's account (at least 8 characters).</span></div>
+        <div class="student-form-grid">
+            <label>New password *<input type="password" name="newPassword" minlength="8" required autocomplete="new-password" /></label>
+            <label>Re-enter password *<input type="password" name="confirmPassword" minlength="8" required autocomplete="new-password" /></label>
+        </div>
+        <button class="sims-button sims-button--secondary" type="submit">Set new password</button>
+    </form>
+</dialog>
+
+<script type="application/json" id="studentCodesData">@Html.Raw(studentCodesJson)</script>
+@section Scripts { <script src="~/js/students.js" asp-append-version="true"></script> }

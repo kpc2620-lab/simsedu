@@ -1,0 +1,71 @@
+﻿@model StudentAttendanceViewModel
+@{
+    ViewData["Title"] = "Attendance & Participation";
+    ViewData["Subtitle"] = "Check in with a code and track your attendance history";
+}
+@if (TempData["Success"] is string success) { <div class="sims-toast sims-toast--success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="sims-toast sims-toast--error">@error</div> }
+
+<section class="student-attendance-heading">
+    <span class="sims-kicker sims-kicker--blue">STUDENT PORTAL</span>
+    <h2>Attendance & Participation</h2>
+    <p>Enter the code from your lecturer while the session is open.</p>
+</section>
+<nav class="student-attendance-tabs" aria-label="Attendance and history">
+    <a asp-action="Index" asp-route-tab="code" class="@(Model.ActiveTab == "code" ? "is-active" : "")">Attendance</a>
+    <a asp-action="Index" asp-route-tab="history" class="@(Model.ActiveTab == "history" ? "is-active" : "")">Attendance history</a>
+</nav>
+@if (Model.Classes.Count == 0)
+{
+    <section class="teacher-empty"><strong>No class sections yet</strong><span>Register for a class section to track attendance.</span></section>
+}
+else if (Model.ActiveTab == "code")
+{
+    <section class="student-attendance-grid">
+        @foreach (var item in Model.Classes)
+        {
+            <article class="student-attendance-card">
+                <div><span class="sims-kicker sims-kicker--blue">@item.SectionCode</span><h3>@item.CourseName</h3></div>
+                @if (item.OpenSession is null)
+                {
+                    <p>The lecturer has not opened a code for this session.</p>
+                    <button class="sims-button sims-button--secondary" disabled>Attendance not open</button>
+                }
+                else
+                {
+                    <p>Session @item.OpenSession.SessionNo · Expires @item.OpenSession.ExpiresAt.ToString("HH:mm")</p>
+                    <form asp-action="CheckIn" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="sectionCode" value="@item.SectionCode" />
+                        <input type="hidden" name="sessionNo" value="@item.OpenSession.SessionNo" />
+                        <label for="code-@item.SectionCode">6-digit attendance code</label>
+                        <div class="student-attendance-entry"><input id="code-@item.SectionCode" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required /><button class="sims-button sims-button--primary" type="submit">Confirm</button></div>
+                    </form>
+                }
+            </article>
+        }
+    </section>
+}
+else
+{
+    <section class="student-attendance-grid">
+        @foreach (var item in Model.Classes)
+        {
+            <article class="student-attendance-card">
+                <span class="sims-kicker sims-kicker--blue">@item.SectionCode</span><h3>@item.CourseName</h3>
+                <div class="student-attendance-summary"><span>Present <b>@item.Present</b></span><span>Late <b>@item.Late</b></span><span>Excused absence <b>@item.Excused</b></span><span>Unexcused <b>@item.Absent</b></span></div>
+                <p>Absence rate: <strong>@item.AbsenceRate.ToString("0.#")%</strong> @if (item.AbsenceRate > 20) { <span class="student-attendance-warning">Warning: above 20%</span> }</p>
+                @if (item.Records.Count == 0) { <p>No sessions recorded yet.</p> }
+                else
+                {
+                    <table class="attendance-table"><thead><tr><th>Session</th><th>Status</th><th>Source</th></tr></thead><tbody>
+                    @foreach (var record in item.Records)
+                    {
+                        <tr><td>Session @record.SessionNo</td><td>@(record.Status switch { AttendanceStatus.Present => "Present", AttendanceStatus.Late => "Late", AttendanceStatus.Excused => "Excused absence", _ => "Unexcused" })</td><td>@(record.Source == "Student" ? "Self check-in" : "Lecturer")</td></tr>
+                    }
+                    </tbody></table>
+                }
+            </article>
+        }
+    </section>
+}

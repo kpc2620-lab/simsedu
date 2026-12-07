@@ -1,0 +1,16 @@
+@model TableViewModel
+<div class="sims-table-wrap tw:min-w-0 tw:overflow-x-auto">
+    <table class="sims-table">
+        <thead><tr>@foreach (var header in Model.Headers) { <th>@header</th> }</tr></thead>
+        <tbody>
+        @if (Model.Rows.Count == 0)
+        {
+            <tr><td colspan="@Math.Max(1, Model.Headers.Count)" class="sims-table__empty">@Model.EmptyText</td></tr>
+        }
+        else
+        {
+            @foreach (var row in Model.Rows) { <tr>@foreach (var cell in row) { <td>@cell</td> }</tr> }
+        }
+        </tbody>
+    </table>
+</div>

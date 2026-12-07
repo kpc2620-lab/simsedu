@@ -1,0 +1,50 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Areas.Admin.Controllers.AuditLogsController.AuditLogViewModel
+@using MANAGERMENT_STUDENT_SIMS.Areas.Admin.Controllers
+@{
+    ViewData["Title"] = "System Log (Audit Log)";
+    ViewData["Subtitle"] = "Track activity and security events";
+    var q = Model.Query;
+    string PageUrl(int value) => Url.Action("Index", new { from = q.From?.ToString("yyyy-MM-dd"), to = q.To?.ToString("yyyy-MM-dd"), actor = q.Actor, action = q.Action, severity = q.Severity, search = q.Search, page = value }) ?? "#";
+}
+<link rel="stylesheet" href="~/css/audit-logs.css" asp-append-version="true" />
+@if (TempData["Error"] is string error) { <div class="sims-toast sims-toast--error">@error</div> }
+<section class="audit-heading"><div><span>ADMINISTRATION &amp; SYSTEM</span><h1>System Log (Audit Log)</h1></div>
+    <div class="audit-heading-actions"><a asp-action="Export" asp-route-from="@q.From?.ToString("yyyy-MM-dd")" asp-route-to="@q.To?.ToString("yyyy-MM-dd")" asp-route-actor="@q.Actor" asp-route-action="@q.Action" asp-route-severity="@q.Severity" asp-route-search="@q.Search">↓ Export CSV</a></div>
+</section>
+<section class="audit-stats" aria-label="Log statistics">
+    <article><span>TOTAL RECORDS</span><strong>@Model.Total.ToString("N0")</strong><small>All events</small></article>
+    <article><span>HIGH LEVEL</span><strong class="high">@Model.High.ToString("N0")</strong><small>High-priority events</small></article>
+    <article><span>FAILED SIGN-INS</span><strong class="warning">@Model.FailedLogins.ToString("N0")</strong><small>Needs monitoring</small></article>
+    <article><span>ACTIONS TODAY</span><strong>@Model.Today.ToString("N0")</strong><small>@DateTime.Now.ToString("dd/MM/yyyy")</small></article>
+</section>
+<section class="audit-card"><header><div><h2>Activity Log</h2><p>@Model.Matched records match the filter · Newest first</p></div></header>
+    <form method="get" class="audit-filters"><label class="audit-search"><span>Search</span><input name="search" value="@q.Search" placeholder="User, action, entity, details..." /></label>
+        <label><span>From date</span><input type="date" name="from" value="@q.From?.ToString("yyyy-MM-dd")" /></label>
+        <label><span>To date</span><input type="date" name="to" value="@q.To?.ToString("yyyy-MM-dd")" /></label>
+        <label><span>Actor</span><select name="actor"><option value="">All</option>@foreach (var item in Model.Actors) { <option value="@item" selected="@(item == q.Actor)">@item</option> }</select></label>
+        <label><span>Action</span><select name="action"><option value="">All</option>@foreach (var item in Model.Actions) { <option value="@item" selected="@(item == q.Action)">@AuditLogsController.ActionLabel(item)</option> }</select></label>
+        <label><span>Severity</span><select name="severity"><option value="">All</option><option value="INFO" selected="@(q.Severity == "INFO")">INFO</option><option value="WARNING" selected="@(q.Severity == "WARNING")">WARNING</option><option value="HIGH" selected="@(q.Severity == "HIGH")">HIGH</option></select></label>
+        <button type="submit">Apply filters</button><a asp-action="Index">Clear filters</a>
+    </form>
+    <div class="audit-table-wrap"><table><thead><tr><th>TIME</th><th>ACTOR</th><th>ACTION</th><th>OBJECT</th><th>SEVERITY</th><th>DETAILS</th></tr></thead><tbody>
+        @foreach (var log in Model.Rows)
+        { <tr tabindex="0" role="button" class="audit-row" data-id="@log.Id" data-time="@log.Timestamp.ToString("dd/MM/yyyy HH:mm:ss")" data-user="@log.Username" data-role="@log.Role" data-action="@AuditLogsController.ActionLabel(log.Action)" data-entity="@log.EntityType" data-entity-id="@log.EntityId" data-severity="@log.Severity" data-details="@log.Details" data-ip="@log.IpAddress"><td>@log.Timestamp.ToString("dd/MM/yyyy")<small>@log.Timestamp.ToString("HH:mm:ss")</small></td><td><strong>@log.Username</strong><small>@log.Role</small></td><td>@AuditLogsController.ActionLabel(log.Action)</td><td><strong>@log.EntityType</strong><small>@log.EntityId</small></td><td><span class="audit-severity severity-@log.Severity.ToLowerInvariant()">@log.Severity</span></td><td class="audit-details-cell">@log.Details</td></tr> }
+        @if (Model.Rows.Count == 0) { <tr><td colspan="6" class="audit-empty">No records match the filter.</td></tr> }
+    </tbody></table></div>
+    <footer><span>Trang @Model.Page / @Model.PageCount</span><nav aria-label="Log pagination">@if (Model.Page > 1) { <a href="@PageUrl(Model.Page - 1)">← Previous</a> }@if (Model.Page < Model.PageCount) { <a href="@PageUrl(Model.Page + 1)">Sau →</a> }</nav></footer>
+</section>
+<aside class="audit-detail-panel" id="auditPanel" hidden aria-label="Log details"><div class="audit-detail-backdrop" data-audit-close></div><div class="audit-detail-content"><header><div><small>EVENT DETAILS</small><h2>Log details</h2></div><button type="button" data-audit-close aria-label="Close">×</button></header><dl>
+    <div><dt>Time</dt><dd data-field="time"></dd></div><div><dt>Actor</dt><dd data-field="user"></dd></div><div><dt>Role</dt><dd data-field="role"></dd></div><div><dt>Action</dt><dd data-field="action"></dd></div><div><dt>Target</dt><dd data-field="entity"></dd></div><div><dt>Object ID</dt><dd data-field="entityId"></dd></div><div><dt>Severity</dt><dd data-field="severity"></dd></div><div><dt>IP address</dt><dd data-field="ip"></dd></div><div><dt>Record ID</dt><dd data-field="id"></dd></div>
+    </dl><section><h3>Change details</h3><p data-field="details"></p><div id="auditOldNew" hidden><div><b>Old value</b><p id="auditOld"></p></div><span>→</span><div><b>New value</b><p id="auditNew"></p></div></div></section></div></aside>
+<script>
+(() => { const panel = document.getElementById('auditPanel');
+ document.querySelectorAll('.audit-row').forEach(row => { const open = () => { const data = row.dataset;
+  for (const name of ['id','time','user','role','action','entity','entityId','severity','details','ip']) panel.querySelector(`[data-field="${name}"]`).textContent = data[name] || '—';
+  const parts = (data.details || '').split(/\s*(?:→|->)\s*/, 2); const changed = parts.length === 2;
+  document.getElementById('auditOldNew').hidden = !changed;
+  if (changed) { document.getElementById('auditOld').textContent = parts[0]; document.getElementById('auditNew').textContent = parts[1]; }
+  panel.hidden = false; }; row.addEventListener('click', open); row.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } }); });
+ panel.querySelectorAll('[data-audit-close]').forEach(button => button.addEventListener('click', () => panel.hidden = true));
+ document.addEventListener('keydown', event => { if (event.key === 'Escape') panel.hidden = true; });
+})();
+</script>

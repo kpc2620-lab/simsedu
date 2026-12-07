@@ -1,0 +1,115 @@
+﻿@model SectionAssignmentViewModel
+@inject MANAGERMENT_STUDENT_SIMS.Services.PermissionService PermissionService
+@{
+    var canAssign = await PermissionService.HasPermission("Admin", "Phân bổ & Gán học phần", "Thêm mới");
+    var canCancel = await PermissionService.HasPermission("Admin", "Phân bổ & Gán học phần", "Xóa");
+    ViewData["Title"] = "Assign Students to Class Sections";
+    ViewData["Subtitle"] = "Check eligibility and assign students to class sections";
+    var selectedSection = Model.SelectedSection;
+    var validCount = Model.Candidates.Count(x => x.IsEligible || x.IsEligibleWithOverflow);
+}
+
+@if (TempData["Success"] is string success) { <div class="sims-toast sims-toast--success"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> @success</div> }
+@if (TempData["Error"] is string error) { <div class="sims-toast sims-toast--error">! @error</div> }
+@if (ViewData["ImportErrors"] is string[] importErrors) { <div class="sims-toast sims-toast--error" role="alert"><strong>No rows imported. Errors to fix:</strong><ul>@foreach (var item in importErrors) { <li>@item</li> }</ul></div> }
+
+<section class="students-heading assignment-heading">
+    <div><span class="sims-kicker sims-kicker--blue">ACADEMICS</span><h1>Assign Students to Class Sections</h1></div>
+    <div class="students-heading__actions"><a class="sims-button sims-button--secondary" href="#assignmentBatchLogs">Batch history</a>@if (canAssign && selectedSection is not null) { <form asp-action="ImportList" method="post" enctype="multipart/form-data" class="assignment-import" data-assignment-import>@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@selectedSection.SectionCode" /><input type="file" name="file" accept=".csv" required aria-label="Choose CSV list" /><button class="sims-button sims-button--primary" type="button" data-assignment-import-trigger><span aria-hidden="true">⇧</span> Import list from Excel</button></form> }</div>
+</section>
+
+@if (selectedSection is null)
+{
+    <section class="sims-placeholder"><span>NO CLASS SECTIONS YET</span><h2>No data to assign</h2><p>Create a class section before assigning students.</p></section>
+}
+else
+{
+    <section class="assignment-config">
+        <div class="assignment-config__title"><strong>Course Assignment Settings &amp; Clash Check</strong><span>Automatic timetable conflict check</span></div>
+        <form method="get" class="assignment-config__grid" data-assignment-config>
+            <label>1. COURSES<select name="sectionCode" data-section-picker>@foreach (var item in Model.Sections) { var course = Model.Courses.FirstOrDefault(x => x.CourseCode == item.CourseCode); <option value="@item.SectionCode" selected="@(item.SectionCode == selectedSection.SectionCode)" data-semester="@item.SemesterName" data-faculty="@item.FacultyCode" data-room="@item.Room" data-day="@item.DayOfWeek" data-start="@item.StartPeriod" data-end="@item.EndPeriod">@item.CourseCode · @(course?.NameVi ?? item.SectionCode) (@item.SectionCode)</option> }</select></label>
+            <label>2. SEMESTER<select data-section-filter="semester">@foreach (var item in Model.Sections.Select(x => x.SemesterName).Distinct().Order()) { <option value="@item" selected="@(item == selectedSection.SemesterName)">@item</option> }</select></label>
+            <label>3. ASSIGNED LECTURER<select data-section-filter="faculty">@foreach (var item in Model.Faculties) { <option value="@item.FacultyCode" selected="@(item.FacultyCode == selectedSection.FacultyCode)">@item.FullName</option> }</select></label>
+            <label>4. ROOMS / LECTURE HALLS<select data-section-filter="room">@foreach (var item in Model.Sections.Select(x => x.Room).Distinct().Order()) { <option value="@item" selected="@(item == selectedSection.Room)">@item</option> }</select></label>
+            <label>5. CLASS DAY<select data-section-filter="day">@foreach (var item in Model.Sections.Select(x => x.DayOfWeek).Distinct().Order()) { <option value="@item" selected="@(item == selectedSection.DayOfWeek)">Day @item</option> }</select></label>
+            <label>START PERIOD<select data-section-filter="start">@foreach (var item in Model.Sections.Select(x => x.StartPeriod).Distinct().Order()) { <option value="@item" selected="@(item == selectedSection.StartPeriod)">Period @item</option> }</select></label>
+            <label>END PERIOD<select data-section-filter="end">@foreach (var item in Model.Sections.Select(x => x.EndPeriod).Distinct().Order()) { <option value="@item" selected="@(item == selectedSection.EndPeriod)">Period @item</option> }</select></label>
+            <label>MAX CAPACITY<input type="number" min="1" value="@selectedSection.MaxCapacity" readonly="@(!canAssign)" data-capacity-input title="Change the number and leave the field to save max capacity" /></label>
+            <label>QUICK STUDENT FILTER<input name="search" value="@Model.Search" placeholder="Search student ID, name..." /></label>
+            <p class="assignment-config__feedback" data-config-feedback role="status" hidden></p>
+        </form>
+        @if (canAssign) { <form asp-action="UpdateCapacity" method="post" data-capacity-form>@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@selectedSection.SectionCode" /><input type="hidden" name="maxCapacity" value="@selectedSection.MaxCapacity" /></form> }
+    </section>
+    @if (Model.Candidates.SelectMany(x => x.Reasons).Any(x => x.Contains("Schedule clash", StringComparison.OrdinalIgnoreCase)))
+    {
+        <div class="assignment-conflict" role="status"><strong>Conflicts detected!</strong><span>@string.Join(" · ", Model.Candidates.Where(x => x.Reasons.Any(reason => reason.Contains("Schedule clash", StringComparison.OrdinalIgnoreCase))).Select(x => x.Student.StudentCode + ": " + string.Join(", ", x.Reasons.Where(reason => reason.Contains("Schedule clash", StringComparison.OrdinalIgnoreCase)))))</span></div>
+    }
+    <div class="assignment-layout">
+        <section class="assignment-main">
+            <form method="get" class="assignment-filters" id="assignmentFilters">
+                <input type="hidden" name="sectionCode" value="@selectedSection.SectionCode" />
+                <label class="students-search"><span><svg class="sims-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span><input name="search" value="@Model.Search" placeholder="Search by student ID, name, email..." /></label>
+                <select name="major"><option value="">All majors</option>@foreach (var item in Model.Majors) { <option value="@item" selected="@(item == Model.Major)">@item</option> }</select>
+                <select name="cohort"><option value="">All cohorts</option>@foreach (var item in Model.Cohorts) { <option value="@item" selected="@(item == Model.Cohort)">@item</option> }</select>
+                <button class="sims-button sims-button--primary" type="submit">Filter</button>
+                <a asp-action="Index" asp-route-sectionCode="@selectedSection.SectionCode">Clear filters</a>
+            </form>
+            <form asp-action="Assign" method="post" id="assignmentForm" data-assignment-form>
+                @Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@selectedSection.SectionCode" />
+                <div class="assignment-toolbar"><div><strong>Eligible List</strong><small><span data-selected-label>0 / @validCount students selected</span></small></div><span>@Model.Candidates.Count(x => x.IsEligible) eligible students</span><a href="#assignmentFilters" title="Open filters" aria-label="Open filters">⌄</a><a asp-action="Index" asp-route-sectionCode="@selectedSection.SectionCode" title="Refresh" aria-label="Refresh">↻</a></div>
+                <div class="assignment-table-wrap">
+                    <table class="assignment-table">
+                        <thead><tr><th><input type="checkbox" data-assignment-all aria-label="Select all eligible students" /></th><th>MSSV</th><th>FULL NAME</th><th>MAJOR / COHORT</th><th>GPA</th><th>PREREQUISITES</th><th>STATUS</th></tr></thead>
+                        <tbody>
+                        @if (Model.Candidates.Count == 0) { <tr><td colspan="7" class="sims-table__empty">No students match the filter.</td></tr> }
+                        @foreach (var candidate in Model.Candidates)
+                        {
+                            var student = candidate.Student;
+                            var prerequisiteReasons = candidate.Reasons.Where(x => x.Contains("Prerequisite", StringComparison.OrdinalIgnoreCase)).ToList();
+                            var statusReasons = candidate.Reasons.Where(x => !x.Contains("Prerequisite", StringComparison.OrdinalIgnoreCase)).ToList();
+                            <tr class="@(!candidate.IsEligible && !candidate.IsEligibleWithOverflow ? "is-ineligible" : "")">
+                                <td><input type="checkbox" name="studentCodes" value="@student.StudentCode" disabled="@(!candidate.IsEligible)" data-overflow-only="@(!candidate.IsEligible && candidate.IsEligibleWithOverflow)" data-assignment-row /></td>
+                                <td><strong>@student.StudentCode</strong></td>
+                                <td><div class="student-person"><span><strong>@student.FullName</strong><small>@student.Email</small></span></div></td>
+                                <td><strong>@student.Major</strong><small>Lock @student.Cohort</small></td>
+                                <td><strong>@student.Cpa.ToString("0.00")</strong><small>@student.CumulativeCredits TC</small></td>
+                                <td>@if (string.IsNullOrWhiteSpace(Model.SelectedCourse?.PrerequisiteCodes)) { <span class="sims-badge sims-badge--neutral">Not required</span> } else if (prerequisiteReasons.Count == 0) { <span class="sims-badge sims-badge--success"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Met @Model.SelectedCourse.PrerequisiteCodes</span> } else { <span class="sims-badge sims-badge--danger">! Not passed @Model.SelectedCourse.PrerequisiteCodes</span>@foreach (var reason in prerequisiteReasons) { <small class="assignment-reason">@reason</small> } }</td>
+                                <td>@if (candidate.IsEligible) { <span class="sims-badge sims-badge--success"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Eligible</span> } else if (candidate.IsEligibleWithOverflow) { <span class="sims-badge sims-badge--warning">Awaiting over-capacity permission</span> } else if (candidate.Reasons.Any(x => x.Contains("registered", StringComparison.OrdinalIgnoreCase))) { <span class="sims-badge sims-badge--neutral">Registered</span> } else { <span class="sims-badge sims-badge--danger">! Not eligible</span>@foreach (var reason in statusReasons) { <small class="assignment-reason">@reason</small> } }</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="assignment-pagination" data-assignment-pagination><span data-assignment-page-label></span><div><button type="button" data-assignment-prev aria-label="Previous page">Previous</button><span data-assignment-page-number>1</span><button type="button" data-assignment-next aria-label="Trang sau">Sau</button></div></div>
+                <p class="assignment-rule-note">Exception rule: going over the maximum capacity by up to 10% must be approved before the registration is confirmed.</p>
+            </form>
+        </section>
+
+        <aside class="assignment-side">
+            <section class="assignment-class-panel" data-assignment-capacity data-current="@Model.CurrentEnrollment" data-maximum="@selectedSection.MaxCapacity"><header><div><span class="sims-kicker sims-kicker--blue">MAJOR CLASS SECTION</span><h2>@Model.SelectedCourse?.CourseCode · @Model.SelectedCourse?.NameVi</h2><small>@selectedSection.SectionCode · Group 01</small></div><b>@Model.SelectedCourse?.TotalCredits Credits</b></header>
+                <dl><div><dt>Lecturer</dt><dd>@(Model.SelectedFaculty?.FullName ?? selectedSection.FacultyCode)</dd></div><div><dt>Room</dt><dd>@selectedSection.Room</dd></div><div><dt>Schedule</dt><dd>Day @selectedSection.DayOfWeek · Period @selectedSection.StartPeriod–@selectedSection.EndPeriod</dd></div><div><dt>Semester</dt><dd>@selectedSection.SemesterName</dd></div></dl>
+                <div class="assignment-side-capacity"><div><span>COMPUTER LAB LOAD</span><strong><span data-capacity-preview>@Model.CurrentEnrollment</span> / @selectedSection.MaxCapacity max seats</strong></div><div class="assignment-capacity"><i data-capacity-bar></i></div><small data-capacity-detail>Already exists: @Model.CurrentEnrollment · Target: @selectedSection.MaxCapacity</small></div>
+                <div class="assignment-overflow-warning" data-overflow-warning hidden><strong>⚠ Lab room capacity warning!</strong><span data-overflow-description></span></div>
+                <label class="assignment-overflow-check"><input type="checkbox" name="allowCapacityOverflow" value="true" form="assignmentForm" data-overflow-toggle /> Allow up to 10% over the target<small>Requires the Dean's approval.</small></label>
+                @if (canAssign) { <div class="assignment-side-actions"><button class="sims-button sims-button--secondary" type="button" data-assignment-clear>Deselect</button><button class="sims-button sims-button--primary" type="submit" form="assignmentForm" disabled data-assign-button>Confirm moving <span data-selected-number>0</span> students to the class</button></div> }
+            </section>
+            <section><header><div><span class="sims-kicker sims-kicker--blue">CLASS LIST</span><h2>Assigned students</h2></div><b>@Model.AssignedStudents.Count</b></header><div class="assigned-list">
+                @if (Model.AssignedStudents.Count == 0) { <p class="assignment-empty">No students in the class yet.</p> }
+                @foreach (var item in Model.AssignedStudents)
+                {
+                    <article><span class="student-avatar">@item.Student.FullName.Trim().Substring(0, 1)</span><div><strong>@item.Student.FullName</strong><small>@item.Student.StudentCode · @(item.Enrollment.Status == EnrollmentStatus.PendingApproval ? "Pending" : "Registered")</small></div>@if (item.Enrollment.Status == EnrollmentStatus.PendingApproval && canAssign) { <form asp-action="ApproveOverflow" method="post">@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@selectedSection.SectionCode" /><input type="hidden" name="studentCode" value="@item.Student.StudentCode" /><button type="submit" title="Approve over-capacity">Approve</button></form> }@if (canCancel) { <form asp-action="Cancel" method="post" data-cancel-form data-student-name="@item.Student.FullName">@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@selectedSection.SectionCode" /><input type="hidden" name="studentCode" value="@item.Student.StudentCode" /><button type="submit" title="Unassign">×</button></form> }</article>
+                }
+            </div></section>
+            
+            <section class="assignment-logs" id="assignmentBatchLogs"><header><div><span class="sims-kicker sims-kicker--blue">BATCH HISTORY</span><h2>Recent confirmations</h2></div></header><div>@if (Model.BatchLogs.Count == 0) { <p class="assignment-empty">No batches yet.</p> }@foreach (var log in Model.BatchLogs) { <details><summary>@log.Action · @log.Timestamp.ToString("dd/MM HH:mm") · @log.Username</summary><p>@log.Details</p></details> }</div></section>
+        </aside>
+    </div>
+    <dialog class="assignment-dialog" data-cancel-dialog aria-labelledby="cancel-assignment-title">
+        <h2 id="cancel-assignment-title">Unassign student?</h2>
+        <p>Do you want to cancel the registration of <strong data-cancel-name></strong> from the class @selectedSection.SectionCode?</p>
+        <form asp-action="Cancel" method="post">@Html.AntiForgeryToken()<input type="hidden" name="sectionCode" /><input type="hidden" name="studentCode" /><div><button type="button" class="sims-button sims-button--secondary" data-dialog-close>Back</button><button type="submit" class="sims-button sims-button--primary">Confirm cancellation</button></div></form>
+    </dialog>
+}
+
+@section Scripts { <script src="~/js/sections.js" asp-append-version="true"></script> }
+

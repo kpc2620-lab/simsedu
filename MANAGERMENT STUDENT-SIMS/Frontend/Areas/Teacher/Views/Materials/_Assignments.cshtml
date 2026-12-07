@@ -1,0 +1,131 @@
+﻿@model IReadOnlyList<MANAGERMENT_STUDENT_SIMS.Models.Assignment>
+@using MANAGERMENT_STUDENT_SIMS.Models
+@using MANAGERMENT_STUDENT_SIMS.Services
+@{
+    var classes = ViewBag.Classes as IReadOnlyList<ClassSection> ?? [];
+    var selected = ViewBag.Selected as ClassSection;
+    var handed = ViewBag.Submissions as IReadOnlyList<Submission> ?? [];
+    var enrolled = ViewBag.Enrollments as IReadOnlyList<Enrollment> ?? [];
+    var students = ViewBag.Students as IReadOnlyList<Student> ?? [];
+    var gradesLocked = ViewBag.GradesLocked as bool? ?? false;
+    GradeComponent[] ComponentOptions = [GradeComponent.None, GradeComponent.Attendance, GradeComponent.Practical, GradeComponent.Midterm, GradeComponent.Final];
+}
+@if (classes.Count == 0) { <div class="result-empty">You have not been assigned a class section.</div> }
+else
+{
+    <form method="get" class="materials-selector"><label for="assignment-class">Class section</label><select id="assignment-class" name="sectionCode" onchange="this.form.submit()">@foreach (var cls in classes) { <option value="@cls.SectionCode" selected="@(cls.SectionCode == selected?.SectionCode)">@cls.SectionCode · @cls.CourseCode</option> }</select><input type="hidden" name="tab" value="assignments" /></form>
+    @if (selected is not null)
+    {
+        <section class="materials-card"><h2>Create assignment</h2><form asp-action="CreateAssignment" method="post" enctype="multipart/form-data" class="materials-form">
+            @Html.AntiForgeryToken()<input type="hidden" name="sectionCode" value="@selected.SectionCode" />
+            <label>Title<input name="title" maxlength="200" required /></label><label>Due date<input name="dueAt" type="datetime-local" required /></label>
+            <label>Maximum score<input name="maxScore" type="number" min="0.01" max="100" step="0.01" value="10" required /></label>
+            <label>Counts toward grade component
+                <select name="gradeComponent">
+                    @foreach (var component in ComponentOptions) { <option value="@component" selected="@(component == GradeComponent.Practical)">@GradeComponents.Label(component)</option> }
+                </select>
+                <small>Graded scores (out of 10) are averaged into this Grade Entry column.</small>
+            </label>
+            <label class="materials-span2">Submission source
+                <select name="allowedSubmissionExtensions" required>
+                    <option value="@(string.Join(',', AssignmentService.SubmissionFormats))">Uploaded file — all supported formats</option>
+                    @foreach (var extension in AssignmentService.SubmissionFormats)
+                    {
+                        <option value="@extension">@(extension == ".rar" ? "RAR file (WinRAR)" : "File " + extension.TrimStart('.').ToUpperInvariant())</option>
+                    }
+                </select>
+                <small>Students submit one file, max 10 MB.</small>
+            </label>
+            <label class="materials-wide">Description<textarea name="description" rows="3"></textarea></label>
+            <label class="materials-wide">Attachment (optional, max 10 MB)<input name="attachment" type="file" accept="@AssignmentService.AcceptAttribute(AssignmentService.SubmissionFormats)" /></label>
+            <button class="sims-button sims-button--primary" type="submit">Create assignment</button>
+        </form></section>
+        <section class="materials-list"><h2>Class assignments @selected.SectionCode</h2>
+            @if (Model.Count == 0) { <div class="result-empty">This class has no assignments.</div> }
+            @foreach (var item in Model)
+            {
+                var entries = handed.Where(x => x.AssignmentId == item.Id).ToList();
+                var hasSubmissions = entries.Count > 0;
+                var codes = enrolled.Select(x => x.StudentCode).Concat(entries.Select(x => x.StudentCode)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+                var scoreLocked = gradesLocked && item.GradeComponent != GradeComponent.None;
+                <article class="assignment-card"><header><div>
+                        <h3>@item.Title <span class="assignment-component @(item.GradeComponent == GradeComponent.None ? "is-none" : "")">@GradeComponents.Label(item.GradeComponent)</span>@if (scoreLocked) { <span class="assignment-locked">Grades locked</span> }</h3>
+                        <p>Due @item.DueAt.ToString("dd/MM/yyyy HH:mm") · Max score @item.MaxScore.ToString("0.##") · Formats <strong>@item.AllowedSubmissionExtensions</strong> · Max 10 MB / file</p>
+                    </div><a class="sims-button sims-button--secondary" asp-action="ExportAssignments" asp-route-assignmentId="@item.Id">Export CSV</a></header>
+                    @if (!string.IsNullOrWhiteSpace(item.Description)) { <p>@item.Description</p> }
+                    @if (!string.IsNullOrEmpty(item.AttachmentPath)) { <a asp-action="DownloadAssignmentAttachment" asp-route-id="@item.Id">Download attachment: @item.AttachmentName</a> }
+                    <div class="assignment-counts"><span>Submitted: @entries.Count</span><span>Not submitted: @codes.Count(code => !entries.Any(x => x.StudentCode.Equals(code, StringComparison.OrdinalIgnoreCase)))</span><span>Late: @entries.Count(x => x.IsLate)</span></div>
+                    @if (!hasSubmissions)
+                    {
+                        <details><summary>Edit assignment</summary><form asp-action="EditAssignment" method="post" enctype="multipart/form-data" class="materials-edit-form">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id" /><label>Title<input name="title" value="@item.Title" maxlength="200" required /></label><label>Description<textarea name="description">@item.Description</textarea></label>
+                            <label>Due date<input name="dueAt" type="datetime-local" value="@item.DueAt.ToString("yyyy-MM-ddTHH:mm")" required /></label><label>Maximum score<input name="maxScore" type="number" min="0.01" max="100" step="0.01" value="@item.MaxScore.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label>
+                            <label>Submission source
+                                <select name="allowedSubmissionExtensions" required>
+                                    <option value="@(string.Join(',', AssignmentService.SubmissionFormats))" selected="@(item.AllowedSubmissionExtensions == string.Join(',', AssignmentService.SubmissionFormats))">Uploaded file — all supported formats</option>
+                                    @if (item.AllowedSubmissionExtensions.Contains(',') && item.AllowedSubmissionExtensions != string.Join(',', AssignmentService.SubmissionFormats))
+                                    {
+                                        <option value="@item.AllowedSubmissionExtensions" selected>Keep current selection (@item.AllowedSubmissionExtensions)</option>
+                                    }
+                                    @foreach (var extension in AssignmentService.SubmissionFormats)
+                                    {
+                                        <option value="@extension" selected="@(item.AllowedSubmissionExtensions.Equals(extension, StringComparison.OrdinalIgnoreCase))">@(extension == ".rar" ? "RAR file (WinRAR)" : "File " + extension.TrimStart('.').ToUpperInvariant())</option>
+                                    }
+                                </select>
+                                <small>Students submit one file, max 10 MB.</small>
+                            </label>
+                            <label>Counts toward grade component
+                                <select name="gradeComponent" disabled="@(gradesLocked && item.GradeComponent != GradeComponent.None)">
+                                    @foreach (var component in ComponentOptions) { <option value="@component" selected="@(component == item.GradeComponent)">@GradeComponents.Label(component)</option> }
+                                </select>
+                            </label>
+                            <label>New file (if changed)<input name="attachment" type="file" accept="@AssignmentService.AcceptAttribute(AssignmentService.SubmissionFormats)" /></label><button class="sims-button sims-button--primary" type="submit">Save changes</button>
+                        </form></details>
+                    }
+                    else
+                    {
+                        @* Students already submitted: only the details can change; score scale, formats and grade link stay. *@
+                        <details><summary>Edit assignment details</summary><form asp-action="EditAssignment" method="post" enctype="multipart/form-data" class="materials-edit-form">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="maxScore" value="@item.MaxScore.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                            <input type="hidden" name="allowedSubmissionExtensions" value="@item.AllowedSubmissionExtensions" />
+                            <input type="hidden" name="gradeComponent" value="@item.GradeComponent" />
+                            <label>Title<input name="title" value="@item.Title" maxlength="200" required /></label><label>Description<textarea name="description">@item.Description</textarea></label>
+                            <label>Due date<input name="dueAt" type="datetime-local" value="@item.DueAt.ToString("yyyy-MM-ddTHH:mm")" required /></label>
+                            <label>New file (if changed)<input name="attachment" type="file" accept="@AssignmentService.AcceptAttribute(AssignmentService.SubmissionFormats)" /></label>
+                            <small>Students have submitted, so the maximum score, file formats and grade component stay as they are.</small>
+                            <button class="sims-button sims-button--primary" type="submit">Save changes</button>
+                        </form></details>
+                    }
+                    @if (!scoreLocked)
+                    {
+                        var deleteMessage = hasSubmissions ? $"Delete this assignment and its {entries.Count} submission(s)? Scores are recalculated and this cannot be undone." : "Delete this assignment?";
+                        <form asp-action="DeleteAssignment" method="post" onsubmit="return confirm('@deleteMessage')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id" /><button class="sims-button sims-button--secondary" type="submit">Delete assignment</button></form>
+                    }
+                    else
+                    {
+                        <p class="assignment-locked-note">Grades for this class are locked, so this assignment cannot be deleted. Ask the Admin to unlock the grades first.</p>
+                    }
+                    @if (hasSubmissions && !(gradesLocked && item.GradeComponent != GradeComponent.None))
+                    {
+                        <form asp-action="ChangeAssignmentComponent" method="post" class="assignment-grade-form">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id" />
+                            <label>Counts toward grade component <select name="gradeComponent">@foreach (var component in ComponentOptions) { <option value="@component" selected="@(component == item.GradeComponent)">@GradeComponents.Label(component)</option> }</select></label>
+                            <button type="submit">Save link</button>
+                        </form>
+                    }
+                    <div class="result-table-wrap"><table><thead><tr><th>MSSV</th><th>Full name</th><th>Status</th><th>Time</th><th>File</th><th>Score / Feedback</th></tr></thead><tbody>
+                    @foreach (var code in codes)
+                    {
+                        var entry = entries.FirstOrDefault(x => x.StudentCode.Equals(code, StringComparison.OrdinalIgnoreCase));
+                        <tr><td>@code</td><td>@(students.FirstOrDefault(x => x.StudentCode.Equals(code, StringComparison.OrdinalIgnoreCase))?.FullName ?? code)</td>
+                            <td>@(entry is null ? "Not submitted" : entry.GradedAt is not null ? "Graded" : entry.IsLate ? "Late" : "Submitted")</td><td>@(entry?.SubmittedAt.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                            <td>@if (entry is not null) { <a asp-action="DownloadSubmission" asp-route-id="@entry.Id">Download submission</a> }</td>
+                            <td>@if (entry is null && enrolled.Any(x => x.StudentCode.Equals(code, StringComparison.OrdinalIgnoreCase)) && !(gradesLocked && item.GradeComponent != GradeComponent.None)) { <form asp-action="MarkZero" method="post" class="assignment-grade-form">@Html.AntiForgeryToken()<input type="hidden" name="assignmentId" value="@item.Id" /><input type="hidden" name="studentCode" value="@code" /><label><input type="checkbox" name="confirmZero" value="true" required /> Confirm 0 (no submission)</label><button type="submit">Give 0</button></form> }@if (entry is not null && scoreLocked) { <span class="assignment-score-locked"><strong>@(entry.Score?.ToString("0.##") ?? "—")</strong> / @item.MaxScore.ToString("0.##")@if (!string.IsNullOrWhiteSpace(entry.Feedback)) { <small>@entry.Feedback</small> }</span> }
+                            else if (entry is not null) { <form asp-action="GradeSubmission" method="post" class="assignment-grade-form">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@entry.Id" /><input name="score" type="number" min="0" max="@item.MaxScore.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" value="@entry.Score?.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /><input name="feedback" value="@entry.Feedback" placeholder="Feedback" /><button type="submit">Grade</button></form> }</td></tr>
+                    }
+                    </tbody></table></div>
+                </article>
+            }
+        </section>
+    }
+}

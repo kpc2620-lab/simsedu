@@ -1,0 +1,23 @@
+.tuition-heading{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:18px}.tuition-heading h1{margin:5px 0;font-size:25px}.tuition-heading p,.tuition-muted{color:var(--sims-text-muted);font-size:12px}.tuition-card{padding:20px;margin-bottom:16px;background:var(--sims-surface);border:1px solid var(--sims-border-soft);border-radius:14px;box-shadow:var(--sims-shadow-sm)}.tuition-card header{display:flex;justify-content:space-between;align-items:center}.tuition-card h2{font-size:17px;margin:0 0 15px}.tuition-card h3{font-size:13px;margin:18px 0 10px}.tuition-status{padding:6px 10px;border-radius:9px;background:#edf3ff;color:var(--sims-primary);font-size:var(--sims-font-size-secondary);font-weight:700}.tuition-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:15px}.tuition-kpis div{display:grid;gap:6px;padding:14px;background:#f6f8fc;border-radius:10px}.tuition-kpis small{color:var(--sims-text-muted);font-size:var(--sims-font-size-secondary)}.tuition-kpis strong{font-size:16px}.tuition-warning{padding:12px 16px;margin-bottom:16px;background:#fff7ed;color:#9a6200;border:1px solid #fed7aa;border-radius:10px;font-size:13px;font-weight:700}.tuition-search{display:flex;gap:9px;align-items:end}.tuition-search label,.tuition-form label{display:grid;gap:5px;font-size:var(--sims-font-size-secondary);font-weight:700}.tuition-search input,.tuition-form input,.tuition-form select{height:38px;padding:8px 10px;border:1px solid var(--sims-border);border-radius:8px;font:12px Inter,sans-serif}.tuition-search input{flex:1}.tuition-action summary,.tuition-payment summary{cursor:pointer;color:var(--sims-primary);font-size:var(--sims-font-size-secondary);font-weight:700}.tuition-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 0}.tuition-payment{display:flex;gap:15px;align-items:start;flex-wrap:wrap;padding:13px 0;border-top:1px solid var(--sims-border-soft)}.tuition-payment>div{display:grid;gap:4px;min-width:220px}.tuition-payment span,.tuition-payment small{font-size:var(--sims-font-size-secondary);color:var(--sims-text-muted)}.tuition-card .result-table-wrap{overflow-x:auto}.tuition-card table{width:100%;border-collapse:collapse}.tuition-card th,.tuition-card td{padding:10px;border-top:1px solid var(--sims-border-soft);text-align:left;font-size:var(--sims-font-size-secondary)}.tuition-card th{color:var(--sims-text-muted)}@media(max-width:900px){.tuition-heading,.tuition-search{flex-direction:column;align-items:stretch}}
+
+/* Bank QR payment popup (demo) */
+.tuition-qr-dialog{width:min(380px,calc(100vw - 32px));padding:20px;border:0;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,.25);text-align:center}
+.tuition-qr-dialog::backdrop{background:rgba(15,23,42,.55)}
+.tuition-qr-dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.tuition-qr-dialog h2{margin:0;font-size:1.2rem}
+.tuition-qr-close{border:0;background:none;font-size:1.6rem;line-height:1;cursor:pointer;color:#64748b}
+.tuition-qr-dialog img{width:100%;max-width:280px;height:auto;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}
+.tuition-qr-dialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:14px 0 6px;text-align:left}
+.tuition-qr-dialog dt{color:#64748b}
+.tuition-qr-dialog dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.tuition-qr-note{margin:0 0 12px;font-size:.9rem;color:#64748b}
+.tuition-qr-status{display:flex;gap:8px;justify-content:center;align-items:center;padding:10px;border-radius:10px;background:#eff6ff;color:#1e3a8a;font-weight:600}
+.tuition-qr-status--success{background:#ecfdf5;color:#047857}
+.tuition-qr-status--error{background:#fef2f2;color:#b91c1c}
+.tuition-qr-spinner{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:tuition-spin .8s linear infinite}
+@keyframes tuition-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tuition-qr-spinner{animation:none}}
+
+/* Student search row: label, field and button on one centred line on wide screens. */
+@media (min-width:901px){.tuition-search{align-items:center}.tuition-search label{white-space:nowrap;font-weight:600}.tuition-search input{flex:1}}
+.tuition-card .tuition-muted{font-size:14px;margin:8px 0 0}

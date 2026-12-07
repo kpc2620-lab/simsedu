@@ -1,0 +1,87 @@
+/* Shared adaptive layout. Loaded after page styles so page-level desktop grids cannot override it. */
+.sims-role{min-width:0}
+.sims-role .sims-viewport{min-width:0}
+.sims-role .sims-workspace,.sims-role .sims-content{min-width:0}
+.sims-role .sims-content>*,.sims-role .sims-content>form{max-width:100%;min-width:0}
+.sims-role .sims-content :is(.sims-table-wrap,.students-table-wrap,.course-table-wrap,.users-table-wrap,.faculty-table-wrap,.assignment-table-wrap,.attendance-table-wrap,.grade-table-wrap,.at-table-wrap,.ar-table-wrap,.result-table-wrap,.report-table-wrap,.audit-table-wrap,.permission-table-wrap,.dashboard-table-wrap){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+.sims-role .sims-content :is(.schedule-card,.admin-room-status){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+.sims-role .sims-content :is(.class-detail,.student-dialog,.course-dialog,.faculty-dialog,.user-dialog){max-width:100vw}
+
+@media(max-width:1100px){
+  .sims-role .sims-content :is(.dashboard-stats,.report-kpis,.ar-stats,.audit-stats,.user-stats,.students-stats,.course-stats,.attendance-stats,.schedule-stats,.teacher-home-summary,.tuition-kpis){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sims-role .sims-content :is(.dashboard-grid,.dashboard-bottom-grid,.report-grid,.teacher-home-grid,.users-layout,.teacher-sections-layout,.attendance-layout,.grade-overview,.grade-summary,.e1-layout,.ar-layout,.at-layout,.permission-layout,.assignment-layout){grid-template-columns:minmax(0,1fr)}
+  .sims-role .sims-content :is(.teacher-summary,.e1-slip){position:static}
+  .sims-role .sims-content :is(.user-filters,.students-filters,.course-filters,.assignment-filters,.audit-filters,.ar-filters){display:flex;flex-wrap:wrap;align-items:end}
+  .sims-role .sims-content :is(.user-filters,.students-filters,.course-filters,.assignment-filters,.audit-filters,.ar-filters)>*{flex:1 1 170px;min-width:0}
+  .sims-role .sims-content :is(.report-heading,.dashboard-welcome,.schedule-hero,.at-head,.students-heading,.teacher-section-heading){flex-wrap:wrap}
+  .assignment-config__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+@media(max-width:900px){
+  .sims-role .sims-viewport{display:block}
+  .sims-role .sims-sidebar{position:fixed;z-index:1001;inset:0 auto 0 0;width:min(var(--sims-sidebar-admin),calc(100vw - 48px));height:100dvh;transform:translateX(-105%);transition:transform .2s ease}
+  .sims-sidebar-open .sims-sidebar{transform:translateX(0)}
+  .sims-sidebar-backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1000;border:0;background:rgba(15,23,42,.45)}
+  .sims-mobile-menu{display:grid;place-items:center;flex:0 0 var(--sims-control-height);width:var(--sims-control-height);height:var(--sims-control-height);border:1px solid var(--sims-border);border-radius:var(--sims-radius);background:var(--sims-surface);color:var(--sims-text)}
+  .sims-role .sims-content{padding:24px}
+  .sims-role .sims-header{padding-inline:20px}
+  .assignment-config__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:600px){
+  .sims-role .sims-header{height:auto;min-height:var(--sims-header-height);display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px}
+  .sims-header__identity{flex:1 1 calc(100% - 56px);min-width:0}
+  .sims-breadcrumb{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sims-header__identity p,.sims-global-search{display:none}
+  .sims-header__actions{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;gap:8px;align-items:center}
+  .sims-header-semester{grid-column:1;min-width:0;width:100%;max-width:none;margin:0}
+  .sims-notifications-menu{grid-column:2}.sims-profile-menu{grid-column:3}
+  .sims-role .sims-profile{min-width:0;padding:0;border:0}
+  .sims-profile strong,.sims-profile small,.sims-profile__chevron{display:none}
+  .sims-role .sims-content{padding:16px}
+  .sims-role .sims-content :is(.dashboard-stats,.report-kpis,.ar-stats,.audit-stats,.user-stats,.students-stats,.course-stats,.attendance-stats,.schedule-stats,.teacher-home-summary,.tuition-kpis){grid-template-columns:minmax(0,1fr)}
+  .sims-role .sims-content :is(.student-form-grid,.course-form-grid,.course-weight-grid,.faculty-form,.materials-form,.materials-edit-form,.assignment-submit-form,.at-edits form){grid-template-columns:minmax(0,1fr)}
+  .sims-role .sims-content :is(.e1-filters,.teacher-section-filters,.course-filters,.attendance-selector,.at-filters,.admin-schedule-filters){display:flex;flex-wrap:wrap}
+  .sims-role .sims-content :is(.e1-filters,.teacher-section-filters,.course-filters,.attendance-selector,.at-filters,.admin-schedule-filters)>*{flex:1 1 100%;min-width:0}
+  .sims-role .sims-content :is(.students-heading__actions,.teacher-class-card>footer,.at-head>div:last-child,.schedule-controls,.week-actions){flex-wrap:wrap;justify-content:flex-start}
+  .sims-role .sims-content :is(.sims-button,.e1-btn,.ar-primary){max-width:100%;white-space:normal;text-align:center}
+  .assignment-config__grid{grid-template-columns:minmax(0,1fr)}
+  .assignment-table{min-width:800px}
+  .schedule-hero{padding:16px}.schedule-controls{justify-items:start;width:100%}.semester-picker,.semester-picker select{width:100%;min-width:0}.week-actions{width:100%}
+  .schedule-stats{grid-template-columns:minmax(0,1fr)}
+  .class-detail{width:min(380px,100vw);overflow-y:auto}
+  .sims-role .sims-content :is(.student-dialog,.course-dialog,.faculty-dialog,.user-dialog){width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow-y:auto}
+  .sims-login-page{min-width:0;overflow-x:clip}.sims-login-shell{display:block;min-width:0}.sims-login-brand,.sims-login-main{min-height:0}.sims-login-brand{padding:24px 18px}.sims-login-main{padding:24px 16px}.sims-login-card{width:min(100%,var(--sims-login-form-width))}
+  .sims-denied{width:min(520px,calc(100% - 32px));margin:8vh auto;padding:32px 20px}
+}
+
+@media(max-width:380px){
+  .sims-role .sims-header{padding-inline:10px}.sims-role .sims-content{padding:12px}
+  .sims-sso-actions{grid-template-columns:minmax(0,1fr)}
+  .sims-login-footer{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Phones: action bars that sat on one line overflowed the screen.
+   - Teacher Attendance footer (note + Save temporarily / Save & Finalize session) caused a page-wide horizontal scroll.
+   - Teacher Grade Entry sub-toolbar pushed "Lock & Submit for approval" 47px past the card. */
+@media (max-width: 767px) {
+  .sims-role .sims-content .attendance-panel > footer { flex-direction: column; align-items: stretch; }
+  .sims-role .sims-content .attendance-panel > footer > div { flex-wrap: wrap; }
+  .sims-role .sims-content .attendance-panel > footer > div > .sims-button { flex: 1 1 100%; justify-content: center; }
+  .sims-role .sims-content .grade-subtoolbar > div { flex-wrap: wrap; width: 100%; }
+  .sims-role .sims-content .grade-subtoolbar > div > .sims-button { flex: 1 1 100%; justify-content: center; white-space: normal; }
+  .sims-role .sims-content .grade-search { width: 100%; margin-inline: 0; box-sizing: border-box; }
+}
+/* Attendance status radios are visually hidden with position:absolute; anchor them to their own label so they stay
+   inside the table's scroll area instead of widening the whole page on phones. */
+.attendance-options label{position:relative}
+.attendance-table-wrap{position:relative}
+
+/* Phones: long status badges (e.g. "Awaiting over-capacity permission") wrap instead of spilling out of their card. */
+@media (max-width: 767px) {
+  .sims-role .sims-content .sims-badge { white-space: normal; max-width: 100%; height: auto; text-align: left; }
+}
+
+/* Grade Entry toolbar: at tablet width the "Visible columns" label wraps its select onto a second line, so the
+   select sat 9px lower than the centred search box. Align the controls on their bottom edge instead. */
+.sims-role .sims-content .grade-toolbar-main { align-items: flex-end; }

@@ -1,0 +1,39 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Areas.Admin.Controllers.PermissionsController.PermissionMatrixViewModel
+@using MANAGERMENT_STUDENT_SIMS.Services
+@{
+    ViewData["Title"] = "Role Permission Matrix";
+    ViewData["Subtitle"] = "Set access rights by role";
+}
+<link rel="stylesheet" href="~/css/permissions.css" asp-append-version="true" />
+@if (TempData["Success"] is string success) { <div class="sims-toast sims-toast--success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="sims-toast sims-toast--error">@error</div> }
+<div class="permission-heading"><span>ADMINISTRATION &amp; SYSTEM</span><h1>Permission Matrix &amp; Role</h1></div>
+<div class="permission-layout">
+    <aside class="permission-roles"><h2>Role list</h2><p>Choose a role to set permissions</p>
+        @foreach (var role in Model.Roles)
+        { <a class="@(role.Name == Model.SelectedRole ? "is-active" : "")" asp-action="Index" asp-route-role="@role.Name"><strong>@(role.Name == "Admin" ? "Administrator" : role.Name == "Teacher" ? "Lecturer" : "Student")</strong><small>@role.Name</small></a> }
+        <div class="permission-roles-note">The system uses 3 main roles.</div>
+    </aside>
+    <div class="permission-main"><section class="permission-card"><header><div><span>PERMISSION SETUP</span><h2>@(Model.SelectedRole == "Admin" ? "Administrator" : Model.SelectedRole == "Teacher" ? "Lecturer" : "Student")</h2><p>Choose the allowed actions for each module.</p></div><span class="permission-count">@Model.Granted.Count permissions</span></header>
+        <form method="post" asp-action="Save" id="permissionForm"><input type="hidden" name="role" value="@Model.SelectedRole" />
+            <div class="permission-table-wrap"><table><thead><tr><th>MODULE / FUNCTION</th>@foreach (var action in PermissionService.Actions) { <th>@PermissionService.Display(action).ToUpperInvariant()</th> }</tr></thead><tbody>
+            @foreach (var module in PermissionService.Modules)
+            { <tr><th scope="row">@PermissionService.Display(module)</th>@foreach (var action in PermissionService.Actions)
+                { var value = $"{module}|{action}"; var locked = Model.SelectedRole == "Admin" && (module == "Ma trận Phân quyền" || module == "Người dùng") && (action == "Xem" || action == "Sửa");
+                    <td><input type="checkbox" name="selected" value="@value" checked="@Model.Granted.Contains(value)" disabled="@locked" aria-label="@PermissionService.Display(module): @PermissionService.Display(action)" />@if (locked) { <input type="hidden" name="selected" value="@value" /> }</td> }
+              </tr> }
+            </tbody></table></div>
+            <div class="permission-savebar" id="permissionSavebar" hidden><span>● Unsaved changes</span><div><a asp-action="Index" asp-route-role="@Model.SelectedRole">Cancel</a><button type="submit">Save changes</button></div></div>
+        </form>
+    </section>
+    <section class="permission-history"><h2>Update history</h2>@if (Model.History.Count == 0) { <p>No permission changes yet.</p> }
+        @foreach (var item in Model.History) { <article><strong>@item.Username · @item.EntityId</strong><p>@item.Details</p><small>@item.Timestamp.ToString("dd/MM/yyyy HH:mm") · @item.Severity</small></article> }
+    </section></div>
+</div>
+<script>
+(() => { const form = document.getElementById('permissionForm'); const bar = document.getElementById('permissionSavebar');
+ const boxes = [...form.querySelectorAll('input[type=checkbox]:not(:disabled)')];
+ const initial = boxes.map(x => x.checked);
+ form.addEventListener('change', () => { bar.hidden = !boxes.some((box, index) => box.checked !== initial[index]); });
+})();
+</script>

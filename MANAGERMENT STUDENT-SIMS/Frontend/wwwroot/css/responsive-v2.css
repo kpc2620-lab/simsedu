@@ -1,0 +1,403 @@
+﻿/* SIMS – tương thích thiết bị (Bước 4): 375 / 768 / 1024 / 1440px.
+   Sidebar: ≤900px đã là menu ẩn mở bằng nút ☰ (portal-ui.js); ≥1024px giữ cố định. */
+
+/* Chữ không tràn khung ở mọi độ rộng */
+.sims-tailwind.sims-role .sims-content { min-width: 0; overflow-wrap: anywhere; }
+.sims-tailwind.sims-role .sims-content :is(h1, h2, h3) { overflow-wrap: break-word; }
+
+/* Bảng lớn: cuộn ngang trong khung riêng, không làm vỡ trang */
+.sims-tailwind .sims-content :is(.sims-table-wrap, .students-table-wrap, .course-table-wrap, .users-table-wrap,
+  .faculty-table-wrap, .grade-table-wrap, .attendance-table-wrap, .ar-table-wrap, .at-table-wrap, .audit-table-wrap,
+  .result-table-wrap, .quality-table-wrap, .dashboard-table-wrap, .permission-table-wrap, .assignment-table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Máy tính bảng ngang (≤1024px): lề nội dung nhỏ lại */
+@media (max-width: 1024px) {
+  .sims-tailwind.sims-role .sims-content { padding-inline: var(--ds-space-5); }
+}
+
+/* Máy tính bảng dọc và điện thoại (≤767px) */
+@media (max-width: 767px) {
+  /* Biến chiều cao điều khiển cũ của Tailwind bridge cũng lên 44px */
+  .sims-tailwind { --portal-control-height: var(--ds-control-h-touch); }
+  .sims-tailwind.sims-role .sims-content { padding: var(--ds-space-4) var(--ds-space-3); }
+
+  /* Cột đầu tiên (mã/tên) luôn hiển thị khi cuộn ngang bảng */
+  .sims-tailwind .sims-content :is(.sims-table, .students-table-wrap table, .course-table-wrap table, .users-table-wrap table,
+    .faculty-table-wrap table, .attendance-table, .ar-table-wrap table, .at-table-wrap table, .result-table-wrap table)
+    :is(th, td):first-child {
+    position: sticky; left: 0; z-index: 1;
+    background: var(--ds-surface);
+    box-shadow: 1px 0 0 var(--ds-border);
+  }
+  .sims-tailwind .sims-content table thead th:first-child { background: var(--ds-surface-muted); }
+  /* Bảng điểm: giữ cột Mã SV và Họ tên (cột 2, 3) */
+  .sims-tailwind .grade-table :is(th, td):nth-child(2) { position: sticky; left: 0; z-index: 1; background: var(--ds-surface); }
+  .sims-tailwind .grade-table :is(th, td):nth-child(3) { position: sticky; left: 84px; z-index: 1; background: var(--ds-surface); box-shadow: 1px 0 0 var(--ds-border); }
+  .sims-tailwind .grade-table :is(th, td):nth-child(2) { min-width: 84px; }
+  .sims-tailwind .grade-table thead th:is(:nth-child(2), :nth-child(3)) { background: var(--ds-surface-muted); }
+
+  /* Thanh công cụ và bộ lọc: xếp dọc, nút chiếm hết chiều rộng */
+  .sims-tailwind .sims-content :is(.students-heading__actions, .students-filters, .students-search,
+    .at-filters, .ar-period-actions, .result-actions, .result-search-form, .student-actions, .grade-toolbar, .grade-toolbar-main,
+    .grade-subtoolbar, .grade-actions, .grade-search, .e1-filters, .e1-toolbar, .tuition-search, .user-filters,
+    .teacher-export-actions, .teacher-section-filters, .teacher-section-toolbar, .audit-heading-actions, .audit-filters,
+    .audit-search, .materials-actions, .quality-filters, .quality-table-actions, .ar-search, .ar-actions, .ar-filters,
+    .assignment-toolbar, .assignment-filters, .course-filters, .admin-schedule-search, .admin-schedule-filters, .major-actions) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: var(--ds-space-2) !important;
+    width: 100%;
+  }
+  .sims-tailwind .sims-content :is(.students-heading__actions, .students-filters, .at-filters,
+    .result-actions, .student-actions, .grade-toolbar, .grade-toolbar-main, .grade-subtoolbar, .grade-actions, .e1-filters,
+    .e1-toolbar, .user-filters, .teacher-export-actions, .teacher-section-filters, .teacher-section-toolbar,
+    .audit-heading-actions, .audit-filters, .materials-actions, .quality-filters, .quality-table-actions, .ar-actions,
+    .ar-filters, .assignment-toolbar, .assignment-filters, .course-filters, .admin-schedule-filters, .major-actions)
+    > :is(a, button, select, input, label, form, .sims-button) {
+    width: 100%;
+    max-width: none;
+    min-height: var(--ds-control-h-touch);
+    justify-content: center;
+    /* A1: CSS riêng của trang đặt flex-basis (vd. 180px) làm CHIỀU RỘNG; khi thanh lọc chuyển sang cột dọc,
+       flex-basis thành CHIỀU CAO → ô lọc/nút cao 180px. Trả flex về auto để cao đúng theo token. */
+    flex: 0 0 auto !important;
+    height: auto;
+  }
+
+  /* Nhập điểm: ô chọn lớp chiếm hết chiều ngang, thông tin lớp và quy chế điểm xếp theo hàng dọc */
+  .sims-tailwind .sims-content .grade-heading { flex-direction: column !important; align-items: stretch !important; gap: var(--ds-space-3) !important; }
+  .sims-tailwind .sims-content .grade-heading > * { margin: 0 !important; position: static !important; }
+  .sims-tailwind .sims-content .grade-lock { align-self: flex-start; }
+  .sims-tailwind .sims-content .grade-class-picker { display: grid !important; width: 100%; justify-content: stretch; margin: 0 0 var(--ds-space-4) !important; }
+  .sims-tailwind .sims-content .grade-class-picker :is(label, select) { width: 100%; min-width: 0; }
+  .sims-tailwind .sims-content .grade-course-meta { grid-template-columns: 1fr !important; gap: var(--ds-space-3); }
+  .sims-tailwind .sims-content .grade-weights { flex-wrap: wrap; gap: var(--ds-space-2); }
+  .sims-tailwind .sims-content .grade-weights > b { flex-basis: 100%; }
+
+  /* Sinh viên – Đăng ký học phần: ô lọc giãn hết chiều ngang, nhãn canh trái */
+  .sims-tailwind .sims-content .e1-filters label { justify-items: stretch !important; justify-content: stretch !important; width: 100%; }
+  .sims-tailwind .sims-content .e1-filters label > :is(input, select, span) { width: 100% !important; max-width: none !important; justify-self: stretch; }
+  /* D2 – Kết quả/Bảng điểm: tiêu đề một hàng riêng, nhóm nút xuất xuống dưới (trước bị ép thành cột 135px) */
+  .sims-tailwind .sims-content .result-topline { flex-direction: column !important; align-items: stretch !important; gap: var(--ds-space-3); }
+  .sims-tailwind .sims-content .result-topline > * { min-width: 0; max-width: none; width: 100%; }
+  .sims-tailwind .sims-content .result-topline :is(.result-actions, .result-actions + *) { display: flex !important; flex-direction: row !important; flex-wrap: wrap; gap: var(--ds-space-2) !important; }
+  .sims-tailwind .sims-content .result-topline .sims-button { flex: 1 1 160px; }
+  /* Sinh viên – Kết quả: thẻ số liệu xếp 1 cột */
+  .sims-tailwind .sims-content .result-summary { grid-template-columns: 1fr !important; }
+
+  /* Khối tiêu đề trang có nút bên cạnh: nút xuống dòng gọn gàng, chữ trong nút không bị ngắt */
+  .sims-tailwind.sims-role .sims-content [class$="-heading"] { flex-wrap: wrap; row-gap: var(--ds-space-3); }
+  .sims-tailwind.sims-role .sims-content .sims-button { white-space: nowrap; }
+
+  /* Vùng bấm tối thiểu 44x44 */
+  .sims-tailwind .sims-content :is(.sims-button, button:not(.class-event), a.sims-button, select,
+    input:not([type="checkbox"], [type="radio"], [type="hidden"])) { min-height: var(--ds-control-h-touch); }
+  .sims-tailwind .sims-content :is(input[type="checkbox"], input[type="radio"]) { width: 20px; height: 20px; }
+
+  /* Lưới thẻ: một cột */
+  .sims-tailwind .sims-content :is(.teacher-kpis, .dashboard-kpis, .students-stats, .account-profile__grid) { grid-template-columns: 1fr !important; }
+
+  /* Lịch dạy tuần: mỗi ngày rộng gần bằng màn hình, vuốt ngang để xem từng ngày, không cắt cụt */
+  .sims-tailwind .week-grid {
+    /* Cột tiết 88px để "07:00–07:50" nằm một dòng (D5); mỗi cột ngày vẫn rộng gần một màn hình */
+    grid-template-columns: 88px repeat(7, calc(100vw - 136px)) !important;
+  }
+  .sims-tailwind .week-grid > .day-head, .sims-tailwind .week-grid > .grid-cell { scroll-snap-align: start; }
+  .sims-tailwind :is(.schedule-card, .week-scroll, .schedule-grid-wrap) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  /* Lưới phải rộng đúng bằng tổng các cột và không tự cắt: trước đây .week-grid { overflow: hidden } chỉ rộng
+     bằng khung (≈1078px) trong khi 8 cột cần ≈3336px → từ Thứ 4 trở đi bị cắt mất, và cột Tiết/Giờ không
+     "dính" được khi vuốt (sticky bám vào lưới không cuộn thay vì khung cuộn .schedule-card). */
+  .sims-tailwind .week-grid { width: max-content !important; min-width: 100%; overflow: visible !important; }
+  .sims-tailwind .week-grid > .period span { white-space: nowrap; font-size: 12px; }
+  /* Lịch tuần: cột Tiết/Giờ cố định bên trái và LUÔN nằm trên ô lớp (z-index 3 > ô lớp 2).
+     Khung cuộn chừa 88px bên trái cho cột này: trước đây scroll-snap kéo cột "Thứ 2" sát mép trái,
+     cột Tiết/Giờ bị ô lớp đè lên và mất nhãn "Tiết 1, 2, 3". */
+  .sims-tailwind .week-grid > .corner, .sims-tailwind .week-grid > .period { position: sticky; left: 0; z-index: 3; background: var(--ds-surface); box-shadow: 1px 0 0 var(--ds-border); }
+  .sims-tailwind :is(.schedule-card, .week-scroll, .schedule-grid-wrap) { scroll-padding-left: 88px; scroll-snap-type: x proximity; }
+}
+
+/* ===== Cả 3 vai trò trên điện thoại (≤767px): một thang chữ, một kiểu thẻ, một khoảng cách =====
+   Trước đây mỗi trang tự đặt cỡ: tiêu đề 22/23/24/25/27px, số liệu 22–27px, thẻ đệm 18/20/24px,
+   lưới số liệu 1 cột cao ~430px. Gom về token: tiêu đề 22px, tiêu đề thẻ 16px, số liệu 22px,
+   chữ 14px, chú thích 12px; thẻ đệm 16px, bo 12px; khối cách nhau 12px. */
+@media (max-width: 767px) {
+  .sims-role .sims-content { padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-8); }
+  .sims-role .sims-content > * + *,
+  .sims-role .sims-content .result-page > * + * { margin-top: var(--ds-space-3) !important; }
+
+  /* Tiêu đề trang */
+  .sims-role .sims-content :is(h1, .student-attendance-heading h2, .schedule-hero h1, .e1-toolbar h1, .e1-toolbar h2, .result-topline h1, .tuition-heading h1) {
+    margin: 4px 0 0 !important; font-size: 22px !important; line-height: 1.3 !important; font-weight: 800 !important; letter-spacing: -.01em !important;
+  }
+  .sims-role .sims-content .sims-kicker { font-size: 12px; letter-spacing: .08em; }
+  .sims-role .sims-content :is(h1, h2) + p,
+  .sims-role .sims-content :is(.schedule-hero, .e1-toolbar, .tuition-heading, .result-topline) p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--ds-text-muted); }
+
+  /* Tiêu đề trong thẻ */
+  .sims-role .sims-content :is(section, article, aside) :is(h2, h3):not(.student-attendance-heading h2) { font-size: 16px !important; line-height: 1.35; font-weight: 700; margin: 0 0 var(--ds-space-2); }
+
+  /* Thẻ: cùng đệm, bo, viền */
+  .sims-role .sims-content :is(.e1-toolbar, .e1-slip, .e1-list > article, .result-card, .result-profile, .schedule-hero, .schedule-card,
+    .student-attendance-card, .materials-selector, .materials-list, .tuition-card, .account-profile__card) {
+    padding: var(--ds-space-4) !important; border-radius: var(--ds-radius-lg) !important;
+    border: 1px solid var(--ds-border) !important; background: var(--ds-surface); box-shadow: var(--ds-shadow-xs) !important; margin: 0;
+  }
+  .sims-role .sims-content .schedule-card { padding: var(--ds-space-3) !important; }
+
+  /* Lưới số liệu: 2 cột, thẻ thứ 3 (nếu lẻ) trải hết hàng */
+  .sims-role .sims-content :is(.result-summary, .tuition-kpis, .schedule-stats, .teacher-home-summary, .attendance-stats, .report-kpis, .teacher-heading-stats, .dashboard-stats, .student-stats, .students-stats, .ar-stats, .audit-stats, .at-stats) {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: var(--ds-space-2) !important;
+  }
+  .sims-role .sims-content :is(.result-summary, .tuition-kpis, .schedule-stats, .teacher-home-summary, .attendance-stats, .report-kpis, .teacher-heading-stats, .dashboard-stats, .student-stats, .students-stats, .ar-stats, .audit-stats, .at-stats) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .sims-role .sims-content :is(.result-summary, .tuition-kpis, .schedule-stats, .teacher-home-summary, .attendance-stats, .report-kpis, .teacher-heading-stats, .dashboard-stats, .student-stats, .students-stats, .ar-stats, .audit-stats, .at-stats) > * {
+    display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important; gap: 4px; min-width: 0; margin: 0 !important; min-height: 0 !important; height: auto !important;
+    padding: var(--ds-space-3) !important; border-radius: var(--ds-radius-md) !important;
+  }
+  .sims-role .sims-content :is(.result-summary, .tuition-kpis, .schedule-stats, .teacher-home-summary, .attendance-stats, .report-kpis, .teacher-heading-stats, .dashboard-stats, .student-stats, .students-stats, .ar-stats, .audit-stats, .at-stats) :is(small, span, p):not(.stat-icon) {
+    font-size: 12px !important; line-height: 1.35; overflow-wrap: normal; word-break: normal; hyphens: none;
+  }
+  .sims-role .sims-content :is(.result-summary, .tuition-kpis, .schedule-stats, .teacher-home-summary, .attendance-stats, .report-kpis, .teacher-heading-stats, .dashboard-stats, .student-stats, .students-stats, .ar-stats, .audit-stats, .at-stats) strong {
+    font-size: 20px !important; line-height: 1.2 !important; white-space: nowrap; overflow-wrap: normal; word-break: keep-all; order: 2;
+  }
+  .sims-role .sims-content .schedule-stats .stat-icon, .sims-content :is(.attendance-stats, .dashboard-stats, .student-stats, .students-stats) :is(.stat-icon, [class*="stat-icon"], article > span:first-child:has(svg)) { display: none; }
+
+  /* Hồ sơ trong Kết quả: avatar + tên + huy hiệu cùng hàng, huy hiệu không ngắt */
+  .sims-role .sims-content .result-profile { display: grid !important; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--ds-space-3); }
+  .sims-role .sims-content .result-profile .result-status-badge { grid-column: 2; justify-self: start; }
+
+  /* Hàng tab lọc (vd. "Tất cả chương trình / Chất lượng cao..."): cuộn ngang, chữ không bị bóp thành từng ký tự */
+  .sims-role .sims-content :is(.students-tabs, [class$="-tabs"]) { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; gap: var(--ds-space-2); scrollbar-width: thin; }
+  .sims-role .sims-content :is(.students-tabs, [class$="-tabs"]) > * { flex: 0 0 auto !important; width: auto !important; min-width: max-content; white-space: nowrap; }
+
+  /* Tab con (Điểm danh / Tài liệu) */
+  .sims-role .sims-content :is(.student-attendance-tabs, .materials-tabs) { gap: var(--ds-space-2); }
+  .sims-role .sims-content :is(.student-attendance-tabs, .materials-tabs) a { display: inline-flex; align-items: center; min-height: var(--ds-control-h-touch); font-size: 14px; }
+
+  /* Chọn lớp ở Tài liệu: nhãn trên, ô dưới, cùng mép */
+  .sims-role .sims-content .materials-selector { display: grid !important; gap: 6px; }
+  .sims-role .sims-content .materials-selector select { width: 100%; }
+
+  /* Đợt đăng ký: nhãn trên, thời gian dưới */
+  .sims-role .sims-content .e1-period { display: grid !important; gap: 4px; }
+
+  .sims-role .sims-content :is(.result-summary, .tuition-kpis, .schedule-stats, .teacher-home-summary, .attendance-stats, .report-kpis, .teacher-heading-stats, .dashboard-stats, .student-stats, .students-stats, .ar-stats, .audit-stats, .at-stats) > * > div:not(.result-track) { display: contents; }
+  .sims-role .sims-content :is(.result-summary, .tuition-kpis, .schedule-stats, .teacher-home-summary, .attendance-stats, .report-kpis, .teacher-heading-stats, .dashboard-stats, .student-stats, .students-stats, .ar-stats, .audit-stats, .at-stats) small { order: 1; }
+  .sims-role .sims-content :is(.result-summary, .tuition-kpis, .schedule-stats, .teacher-home-summary, .attendance-stats, .report-kpis, .teacher-heading-stats, .dashboard-stats, .student-stats, .students-stats, .ar-stats, .audit-stats, .at-stats) :is(span, p):not(.stat-icon) { order: 3; }
+
+  /* Thanh tiến độ trong thẻ Tín chỉ: nằm cuối thẻ, không đẩy nhãn xuống (trước đứng đầu do order mặc định 0) */
+  .sims-role .sims-content .result-summary .result-track { order: 4; display: block !important; width: 100%; margin-top: 4px; position: static; }
+  /* Nút xuất/in ở Kết quả: chữ căn giữa như nhau */
+  .sims-role .sims-content .result-actions :is(a, button) { display: flex; align-items: center; justify-content: center; text-align: center; }
+
+  /* Thời khóa biểu: chú thích màu xuống hàng tự nhiên */
+  .sims-role .sims-content .schedule-legend { display: flex !important; flex-wrap: wrap; gap: 6px 14px; height: auto; }
+  .sims-role .sims-content .schedule-legend > * { flex: 0 1 auto; white-space: nowrap; }
+
+  /* Học phí: nút thanh toán một hàng, ghi chú bên dưới; tiêu đề lịch sử có khoảng cách */
+  .sims-role .sims-content .tuition-action { display: grid !important; gap: 6px; margin: var(--ds-space-3) 0; }
+  .sims-role .sims-content .tuition-action :is(button, a, .sims-button) { width: 100%; }
+  .sims-role .sims-content .tuition-card h3 { margin-top: var(--ds-space-4); }
+  /* Học phí: nút xuất CSV không chiếm cả hàng to */
+  .sims-role .sims-content .tuition-heading { gap: var(--ds-space-3); }
+}
+
+/* Icon SVG thay cho ký tự ⌂ ♙ ✓ ◷ (ký tự này không có trong font Inter nên máy mượn font khác) */
+.sims-glyph { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
+.stat-icon .sims-glyph { width: 18px; height: 18px; vertical-align: middle; }
+
+/* ===== Lịch tuần dạng danh sách theo ngày (schedule-agenda.js) – chỉ hiện trên điện thoại =====
+   Máy tính/máy tính bảng giữ lưới tuần. Dưới 768px: thanh chọn ngày + mỗi ngày một hàng, buổi học xếp theo giờ. */
+.schedule-agenda { display: none; }
+@media (max-width: 767px) {
+  .sims-tailwind .schedule-agenda { display: block; }
+  .sims-tailwind .schedule-agenda ~ .week-grid,
+  .sims-tailwind :is(.schedule-card, .admin-schedule-card) .schedule-legend { display: none !important; }
+  .sims-tailwind .schedule-card { overflow: visible !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+  /* Thanh 7 ngày: dính dưới header khi cuộn */
+  .agenda-strip {
+    position: sticky; top: 0; z-index: 5;
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;
+    padding: var(--ds-space-2); margin-bottom: var(--ds-space-2);
+    border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg);
+    background: var(--ds-surface); box-shadow: var(--ds-shadow-xs);
+  }
+  .agenda-strip__day {
+    position: relative; display: grid; justify-items: center; gap: 2px;
+    min-height: 52px; padding: 6px 0; border: 0; border-radius: var(--ds-radius-md);
+    background: transparent; color: var(--ds-text-secondary); font: 600 12px/1.2 var(--sims-font); cursor: pointer;
+  }
+  .agenda-strip__day strong { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 15px; color: var(--ds-text); }
+  .agenda-strip__day.is-today strong { background: var(--ds-primary); color: var(--ds-text-inverse); }
+  .agenda-strip__day i { position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--ds-primary); }
+  .agenda-strip__day:hover { background: var(--ds-primary-soft); }
+
+  /* Danh sách ngày */
+  .agenda-list { border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); overflow: hidden; background: var(--ds-surface); }
+  .agenda-day { display: grid; grid-template-columns: 64px minmax(0, 1fr); scroll-margin-top: 80px; }
+  .agenda-day + .agenda-day { border-top: 1px solid var(--ds-border); }
+  .agenda-day__date { display: grid; align-content: start; justify-items: center; gap: 2px; padding: var(--ds-space-3) 4px; border-right: 1px solid var(--ds-border); }
+  .agenda-day__date strong { color: var(--ds-primary); font-size: 16px; line-height: 1.2; }
+  .agenda-day__date span { color: var(--ds-text-muted); font-size: 12px; font-weight: 600; }
+  .agenda-day.is-today .agenda-day__date { background: var(--ds-primary-soft); }
+  .agenda-day.is-empty { background: var(--ds-surface-muted); }
+  .agenda-day__empty { margin: 0; padding: var(--ds-space-3); color: var(--ds-text-muted); font-size: 13px; align-self: center; }
+  .agenda-day__sessions { min-width: 0; }
+
+  /* Một buổi học */
+  .agenda-session {
+    /* 80px fits the longest English label "Period 10–12" (64px cut it off by ~9px). */
+    display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: var(--ds-space-3); width: 100%;
+    padding: var(--ds-space-3); border: 0; border-left: 4px solid hsl(var(--event-hue, 220) 70% 42%);
+    background: var(--ds-surface); color: var(--ds-text); text-align: left; font: inherit; cursor: pointer;
+  }
+  .agenda-session + .agenda-session { border-top: 1px solid var(--ds-border); }
+  .agenda-session:hover { background: hsl(var(--event-hue, 220) 90% 97%); }
+  .agenda-session.is-conflict { border-left-color: var(--ds-danger); background: var(--ds-danger-soft); }
+  .agenda-session__time { display: grid; align-content: start; gap: 2px; font-size: 12px; color: var(--ds-text-secondary); white-space: nowrap; }
+  .agenda-session__time b { color: hsl(var(--event-hue, 220) 70% 32%); font-size: 12px; }
+  .agenda-session__info { display: grid; gap: 3px; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--ds-text-secondary); }
+  .agenda-session__info strong { color: var(--ds-text); font-size: 14px; line-height: 1.35; }
+  .agenda-session__info span { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+  .agenda-session__info small { color: var(--ds-text-muted); font-size: 12px; }
+}
+
+/* ===== Bảng dữ liệu dạng thẻ trên điện thoại (responsive-tables.js gắn .sims-stack + data-label) =====
+   Mỗi dòng thành một thẻ: ô đầu là tiêu đề thẻ, các ô sau "Nhãn cột ........ Giá trị".
+   Không áp dụng cho bảng nhập điểm/điểm danh/phân quyền (vẫn cuộn ngang theo cột). */
+@media (max-width: 767px) {
+  .sims-tailwind .sims-content :is([class*="table-wrap"], .sims-table-wrap):has(> table.sims-stack) {
+    overflow: visible !important; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important;
+  }
+  .sims-tailwind table.sims-stack, .sims-tailwind table.sims-stack tbody { display: block; width: 100% !important; min-width: 0 !important; border: 0; }
+  .sims-tailwind table.sims-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sims-tailwind table.sims-stack tr {
+    position: relative; display: grid; gap: 6px; margin: 0 0 var(--ds-space-2);
+    padding: var(--ds-space-3) var(--ds-space-4); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg);
+    background: var(--ds-surface); box-shadow: var(--ds-shadow-xs);
+  }
+  .sims-tailwind table.sims-stack tr:hover { background: var(--ds-surface); }
+  /* Trang có chiều cao dòng cố định (vd. --sims-students-row-height: 68.5px) → thẻ phải cao theo nội dung */
+  .sims-tailwind table.sims-stack :is(tr, td) { height: auto !important; min-height: 0 !important; max-height: none !important; }
+  .sims-tailwind table.sims-stack td {
+    display: grid; grid-template-columns: minmax(96px, 40%) minmax(0, 1fr); align-items: start; gap: var(--ds-space-3);
+    position: static !important; left: auto !important; box-shadow: none !important;
+    min-width: 0; width: auto !important; padding: 0 !important; border: 0 !important; background: transparent !important;
+    font-size: 14px; line-height: 1.45; text-align: left !important; white-space: normal; overflow-wrap: anywhere;
+  }
+  .sims-tailwind table.sims-stack td::before {
+    content: attr(data-label); color: var(--ds-text-muted); font-size: 12px; font-weight: 600; line-height: 1.6;
+    text-transform: none; letter-spacing: 0; overflow-wrap: normal;
+  }
+  /* Ô đầu tiên có nhãn = tiêu đề thẻ: không có nhãn bên trái, chữ đậm */
+  .sims-tailwind table.sims-stack td[data-label]:first-of-type,
+  .sims-tailwind table.sims-stack td.sims-stack__select + td[data-label] { display: block; padding-bottom: 4px !important; border-bottom: 1px solid var(--ds-border) !important; font-weight: 700; color: var(--ds-text); }
+  .sims-tailwind table.sims-stack td[data-label]:first-of-type::before,
+  .sims-tailwind table.sims-stack td.sims-stack__select + td[data-label]::before { display: block; margin-bottom: 2px; font-weight: 600; }
+  /* Ô có nhiều dòng (vd. "Marketing" + "Khóa: K26"): mọi phần tử con nằm ở cột giá trị, nhãn chiếm cột trái suốt chiều cao */
+  .sims-tailwind table.sims-stack td[data-label] > * { grid-column: 2; min-width: 0; }
+  .sims-tailwind table.sims-stack td[data-label]::before { grid-column: 1; grid-row: 1; }
+  .sims-tailwind table.sims-stack td[data-label] { row-gap: 2px; }
+  /* Ô chỉ chứa các nút thao tác: nút xếp ngang trên một hàng */
+  .sims-tailwind table.sims-stack td[data-label]:has(> :is(a, button, form):nth-child(2)):not(:has(> :not(a, button, form))) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2);
+  }
+  .sims-tailwind table.sims-stack td[data-label]:has(> :is(a, button, form):nth-child(2)):not(:has(> :not(a, button, form)))::before { flex: 0 0 100%; }
+  .sims-tailwind table.sims-stack td :is(a, button):has(> svg):not(:has(> :not(svg))) {
+    justify-content: center; min-width: var(--ds-control-h-touch); border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md); background: var(--ds-surface);
+  }
+  /* Ô không có nhãn cột (nút thao tác...) và ô chọn */
+  .sims-tailwind table.sims-stack td.sims-stack__nolabel { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }
+  .sims-tailwind table.sims-stack td.sims-stack__nolabel::before { content: none; }
+  .sims-tailwind table.sims-stack td.sims-stack__select { position: absolute !important; top: var(--ds-space-3); right: var(--ds-space-3); display: block; }
+  .sims-tailwind table.sims-stack td.sims-stack__select ~ td[data-label]:first-of-type,
+  .sims-tailwind table.sims-stack td.sims-stack__select + td { padding-right: 36px !important; }
+  /* Dòng trống "Chưa có dữ liệu" (một ô colspan) */
+  .sims-tailwind table.sims-stack td.sims-stack__full { display: block; text-align: center !important; color: var(--ds-text-muted); }
+  .sims-tailwind table.sims-stack td.sims-stack__full::before { content: none; }
+  /* Nút/liên kết trong thẻ đủ vùng bấm */
+  .sims-tailwind table.sims-stack td :is(a, button):not(.sims-stack__select *) { min-height: var(--ds-control-h-touch); display: inline-flex; align-items: center; }
+  .sims-tailwind table.sims-stack td :is(.sims-badge, [class*="badge"], [class*="status"]) { justify-self: start; }
+}
+
+@media (max-width: 767px) {
+  /* Nhóm nút thao tác trong thẻ (vd. .student-actions): xếp ngang. Quy tắc "thanh công cụ xếp dọc" ở trên không áp dụng trong bảng. */
+  .sims-tailwind table.sims-stack td [class*="actions"] { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center !important; gap: var(--ds-space-2) !important; width: auto !important; }
+  .sims-tailwind table.sims-stack td [class*="actions"] > * { width: auto !important; flex: 0 0 auto !important; }
+}
+
+@media (max-width: 767px) {
+  /* Tiêu đề trang dạng <h2> trong khối "*-heading" (Lớp học phần, Điểm danh, Nhập điểm...) là tiêu đề TRANG,
+     không phải tiêu đề thẻ: giữ 22px như các trang dùng <h1>. */
+  .sims-tailwind.sims-role .sims-content [class$="-heading"] h2,
+  .sims-tailwind.sims-role .sims-content [class*="-heading "] h2 {
+    margin: 4px 0 0 !important; font-size: 22px !important; line-height: 1.3 !important; font-weight: 800 !important; letter-spacing: -.01em !important;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Đầu thẻ có tiêu đề + nút (vd. "Kết quả học phần" + "Xuất CSV điểm"): nút xuống hàng riêng, tiêu đề không bị bóp */
+  .sims-tailwind.sims-role .sims-content :is(section, article) > header:has(> :is(a, button)) {
+    display: flex !important; flex-wrap: wrap !important; align-items: flex-start; gap: var(--ds-space-2);
+  }
+  .sims-tailwind.sims-role .sims-content :is(section, article) > header:has(> :is(a, button)) > * { flex: 1 1 100% !important; max-width: 100%; }
+  .sims-tailwind.sims-role .sims-content :is(section, article) > header:has(> :is(a, button)) > :is(a, button) { width: 100%; justify-content: center; }
+}
+@media (max-width: 767px) {
+  /* Thẻ thống kê ở đầu trang Lớp học phần có cấu trúc khác (nhãn là <span>, mô tả là <small>): giữ thứ tự gốc */
+  .sims-tailwind .sims-content .teacher-heading-stats * { order: 0 !important; }
+}
+
+/* Icon SVG nằm trong ô biểu tượng (thay ký tự ♙ ♧ ◷ ▥ ▰ △ ☷ ✓): cỡ 18px, căn giữa */
+:is([class*="stat-icon"], [class*="-icon"]:not(svg)) > .sims-glyph { width: 18px; height: 18px; vertical-align: middle; }
+:is(.sims-button, button, a) > .sims-glyph { width: 16px; height: 16px; }
+
+/* ===== Teacher and Student layout rhythm (colours unchanged) =====
+   One card radius, one padding for filter/selector cards, one gap between blocks, one page-title size. */
+:is(.sims-role--teacher, .sims-role--student) .sims-content {
+  --role-gap: 16px;
+  --role-radius: 14px;
+}
+
+/* Page titles: same size and spacing on every page. */
+:is(.sims-role--teacher, .sims-role--student) .sims-content :is(.teacher-home-heading, .teacher-section-heading, .attendance-heading, .attendance-report-head, .grade-heading, .materials-heading, .student-attendance-heading, .tuition-heading, .schedule-hero) :is(h1, h2):first-of-type {
+  font-size: 24px; font-weight: 700; line-height: 1.25; margin: 4px 0 6px;
+}
+:is(.sims-role--teacher, .sims-role--student) .sims-content :is(.teacher-home-heading, .teacher-section-heading, .attendance-heading, .attendance-report-head, .grade-heading, .materials-heading, .student-attendance-heading, .tuition-heading) {
+  margin-top: 0; margin-bottom: 20px;
+}
+
+/* Tabs under a title: no stacked margins (was a 77px hole). */
+:is(.sims-role--teacher, .sims-role--student) .sims-content :is(.materials-tabs, .student-attendance-tabs) {
+  margin: 0 0 var(--role-gap);
+}
+
+/* Filter and class-selector cards: same padding, radius and gap. */
+:is(.sims-role--teacher, .sims-role--student) .sims-content :is(.teacher-section-toolbar, .attendance-selector, .attendance-report-selector, .materials-selector) {
+  padding: 16px 20px; border-radius: var(--role-radius); margin: 0 0 var(--role-gap);
+}
+:is(.sims-role--teacher, .sims-role--student) .sims-content :is(.teacher-section-toolbar, .attendance-selector, .attendance-report-selector, .materials-selector) :is(label, input, select, button) {
+  vertical-align: middle;
+}
+
+/* Content cards: one radius and the same space below each block. */
+:is(.sims-role--teacher, .sims-role--student) .sims-content :is(.materials-card, .materials-list, .assignment-card, .tuition-card, .teacher-roster, .grade-panel, .student-attendance-card, .schedule-hero, .tuition-warning, .e1-alert) {
+  border-radius: var(--role-radius);
+}
+:is(.sims-role--teacher, .sims-role--student) .sims-content > :is(.materials-card, .materials-list, .tuition-card, .tuition-warning, .student-attendance-grid, .e1-alert) {
+  margin: 0 0 var(--role-gap);
+}
+
+/* Class list page: title the same size as every other page. */
+.sims-role--teacher .sims-content .teacher-roster h2:first-of-type { font-size: 24px; }
+
+@media (max-width: 720px) {
+  :is(.sims-role--teacher, .sims-role--student) .sims-content :is(.teacher-section-toolbar, .attendance-selector, .attendance-report-selector, .materials-selector) { padding: 14px 16px; }
+  :is(.sims-role--teacher, .sims-role--student) .sims-content :is(.teacher-home-heading, .teacher-section-heading, .attendance-heading, .attendance-report-head, .grade-heading, .materials-heading, .student-attendance-heading, .tuition-heading, .schedule-hero) :is(h1, h2):first-of-type { font-size: 21px; }
+}

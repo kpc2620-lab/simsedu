@@ -1,0 +1,8 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel
+@{
+    ViewData["Title"] = "Full Transcript";
+    ViewData["Subtitle"] = "Results of courses with locked grades";
+    ViewData["ResultsArea"] = "Student";
+}
+<link rel="stylesheet" href="~/css/results.css" asp-append-version="true" />
+<partial name="_TranscriptContent" model="Model" />

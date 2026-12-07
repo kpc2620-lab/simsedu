@@ -1,0 +1,65 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Areas.Student.Controllers.ScheduleController.WeeklyScheduleViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Weekly Timetable";
+    ViewData["PageTitle"] = "Timetable & Weekly Schedule";
+    ViewData["PageSubtitle"] = Model.Semester;
+    var previousWeek = Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd");
+    var nextWeek = Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd");
+    var currentWeek = DateTime.Today.ToString("yyyy-MM-dd");
+    var dayNames = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+    var periodTimes = new[] { "07:00–07:50", "07:55–08:45", "08:50–09:40", "09:50–10:40", "10:45–11:35", "11:40–12:30", "13:00–13:50", "13:55–14:45", "14:50–15:40", "15:50–16:40", "16:45–17:35", "17:40–18:30" };
+}
+
+<section class="schedule-hero">
+    <div><span class="schedule-eyebrow">MY SCHEDULE</span><h1>Timetable & Weekly Schedule</h1><p>@Model.Student.FullName · @Model.Student.StudentCode</p></div>
+    <div class="schedule-controls">
+        <form method="get" class="semester-picker"><input type="hidden" name="week" value="@Model.WeekStart.ToString("yyyy-MM-dd")"/><label>SEMESTER<select name="semester" onchange="this.form.submit()">@foreach(var semester in Model.Semesters){<option value="@semester" selected="@(semester.Equals(Model.Semester,StringComparison.OrdinalIgnoreCase))">@semester</option>}</select></label></form>
+        <div class="week-actions"><a asp-action="Index" asp-route-week="@previousWeek" asp-route-semester="@Model.Semester" aria-label="Previous week">‹</a><div><small>WEEK IN VIEW</small><strong>@Model.WeekStart.ToString("dd/MM") - @Model.WeekStart.AddDays(6).ToString("dd/MM/yyyy")</strong></div><a asp-action="Index" asp-route-week="@nextWeek" asp-route-semester="@Model.Semester" aria-label="Next week">›</a><a class="today-button" asp-action="Index" asp-route-week="@currentWeek" asp-route-semester="@Model.Semester">Today</a></div>
+    </div>
+</section>
+
+<div class="schedule-stats">
+    <article><span class="stat-icon">▦</span><div><small>TOTAL CREDITS</small><strong>@Model.TotalCredits</strong><p>In the selected semester</p></div></article>
+    <article><span class="stat-icon mint"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><div><small>CLASSES THIS WEEK</small><strong>@Model.Items.Count</strong><p>Registered class sections</p></div></article>
+    <article><span class="stat-icon amber"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>PERIODS PER WEEK</small><strong>@Model.TotalPeriods</strong><p>Weekly recurring periods</p></div></article>
+</div>
+
+<section class="schedule-card">
+    <div class="schedule-legend"><span><i class="legend-dot course"></i>Color by course group</span><span><i class="legend-dot red"></i>Period clash</span><span>Select a class to see details</span></div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="schedule-empty"><span>▦</span><h2>No active classes this semester</h2><p>Registered classes appear here once Admin launches them and during the 3-month term. Check the status in the Course Registration Portal.</p><a asp-area="Student" asp-controller="Home" asp-action="Index">Go to course registration</a></div>
+    }
+    else
+    {
+        <div class="week-grid">
+            <div class="corner">PERIOD / TIME</div>
+            @for (var dayIndex = 0; dayIndex < 7; dayIndex++)
+            {
+                var date = Model.WeekStart.AddDays(dayIndex);
+                <div class="day-head @(date.Date == DateTime.Today ? "is-today" : "")" style="grid-column:@(dayIndex + 2);grid-row:1"><strong>@dayNames[dayIndex]</strong><span>@date.ToString("dd/MM")</span></div>
+            }
+            @for (var period = 1; period <= 12; period++)
+            {
+                <div class="period" style="grid-column:1;grid-row:@(period + 1)"><strong>Period @period</strong><span>@periodTimes[period-1]</span></div>
+                @for (var dayColumn = 2; dayColumn <= 8; dayColumn++) { <div class="grid-cell" style="grid-column:@dayColumn;grid-row:@(period + 1)"></div> }
+            }
+            @foreach (var item in Model.Items)
+            {
+                var duration = Math.Max(1, item.Section.EndPeriod - item.Section.StartPeriod + 1);
+                <button type="button" class="class-event @(item.IsConflict ? "event-conflict" : "event-course")" style="grid-column:@item.Section.DayOfWeek;grid-row:@(item.Section.StartPeriod + 1) / span @duration" data-class-detail data-code="@item.Section.SectionCode" data-course-code="@item.Course.CourseCode" data-day="@item.Section.DayOfWeek" data-start="@item.Section.StartPeriod" data-end="@item.Section.EndPeriod" data-course="@item.Course.CourseCode · @item.Course.NameVi" data-faculty="@item.FacultyName" data-room="@item.Section.Room" data-credits="@item.Course.TotalCredits" data-capacity="@item.RegisteredCount / @item.Section.MaxCapacity" data-time="@dayNames[item.Section.DayOfWeek-2] · Period @item.Section.StartPeriod-@item.Section.EndPeriod" data-conflict="@item.IsConflict.ToString().ToLowerInvariant()"><span class="event-code">@item.Course.CourseCode</span><strong>@item.Course.NameVi</strong><span><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg> @item.Section.Room</span><span><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg> @item.FacultyName</span><small>Period @item.Section.StartPeriod-@item.Section.EndPeriod</small></button>
+            }
+        </div>
+    }
+</section>
+
+<div class="detail-backdrop" data-detail-backdrop hidden></div>
+<aside class="class-detail" data-detail-panel aria-hidden="true"><button type="button" class="detail-close" data-detail-close aria-label="Close">×</button><span class="detail-kicker">CLASS SECTION DETAILS</span><h2 data-detail-course></h2><p class="detail-code" data-detail-code></p><dl><div><dt>Lecturer</dt><dd data-detail-faculty></dd></div><div><dt>Time</dt><dd data-detail-time></dd></div><div><dt>Room</dt><dd data-detail-room></dd></div><div><dt>Credits</dt><dd data-detail-credits></dd></div><div><dt>Enrollment</dt><dd data-detail-capacity></dd></div></dl><div class="detail-warning" data-detail-warning hidden>Two class sections overlap in time. Please check your registrations.</div></aside>
+
+<script>
+(()=>{const panel=document.querySelector('[data-detail-panel]'),backdrop=document.querySelector('[data-detail-backdrop]');if(!panel)return;const close=()=>{panel.classList.remove('is-open');panel.setAttribute('aria-hidden','true');backdrop.hidden=true};document.querySelectorAll('[data-class-detail]').forEach(button=>button.addEventListener('click',()=>{for(const key of ['course','code','faculty','time','room','credits','capacity'])panel.querySelector(`[data-detail-${key}]`).textContent=button.dataset[key]||'';panel.querySelector('[data-detail-credits]').textContent=`${button.dataset.credits} credits`;panel.querySelector('[data-detail-warning]').hidden=button.dataset.conflict!=='true';backdrop.hidden=false;panel.classList.add('is-open');panel.setAttribute('aria-hidden','false')}));document.querySelector('[data-detail-close]').addEventListener('click',close);backdrop.addEventListener('click',close);document.addEventListener('keydown',event=>{if(event.key==='Escape')close()})})();
+</script>
+<link rel="stylesheet" href="~/css/schedule.css" asp-append-version="true" />
+<script src="~/js/schedule-layout.js" asp-append-version="true"></script>
+<script src="~/js/schedule-agenda.js" asp-append-version="true"></script>

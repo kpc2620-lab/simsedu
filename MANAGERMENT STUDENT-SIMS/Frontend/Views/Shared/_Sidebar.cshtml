@@ -1,0 +1,38 @@
+﻿@using MANAGERMENT_STUDENT_SIMS.Services
+@inject IMenuService MenuService
+@{
+    var items = MenuService.GetVisible(User);
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString() ?? string.Empty;
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var isAdmin = User.IsInRole("Admin");
+    var roleLabel = isAdmin ? "Admin portal" : User.IsInRole("Teacher") ? "Lecturer portal" : "Student portal";
+}
+<aside class="sims-sidebar" id="simsSidebar" aria-label="Navigation @roleLabel">
+    <div class="sims-brand">
+        <span class="sims-brand__mark sims-brand__mark--logo"><img src="~/images/brand/sims-logo.png" alt="Logo SIMS" width="34" height="34" asp-append-version="true" /></span>
+        <span class="sims-brand__text"><strong>SIMS</strong><small>ACADEMIC OPERATIONS</small></span>
+    </div>
+    <nav class="sims-nav tw:min-h-0 tw:min-w-0">
+        @{ string? currentGroup = null; }
+        @foreach (var item in items)
+        {
+            if (item.Group != currentGroup)
+            {
+                currentGroup = item.Group;
+                <div class="sims-nav__group">@currentGroup</div>
+            }
+            var active = string.Equals(currentArea, item.Area, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(currentController, item.Controller, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(currentAction, item.Action, StringComparison.OrdinalIgnoreCase);
+            <a class="sims-nav__item @(active ? "is-active" : "") @(item.Controller == "Account" ? "sims-nav__item--account" : "")" asp-area="@item.Area" asp-controller="@item.Controller" asp-action="@item.Action">
+                <span class="sims-nav__icon" aria-hidden="true">@Html.Raw(item.IconSvg)</span><span>@item.Text</span>
+            </a>
+        }
+    </nav>
+    <div class="sims-sidebar__footer">
+        <div><span class="sims-status-dot"></span><span>System online</span></div>
+        <small>Version 2.4.1</small>
+    </div>
+</aside>
+

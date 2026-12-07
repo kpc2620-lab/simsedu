@@ -1,0 +1,22 @@
+/* Trang kết quả tìm nhanh (Admin). Màu/kích thước lấy từ token --ds-*. */
+.search-heading { display: grid; gap: var(--ds-space-2); margin-bottom: var(--ds-space-5); }
+.search-heading h1 { margin: 0; color: var(--ds-text); font-size: var(--sims-font-size-page-title); font-weight: 800; }
+.search-heading p { margin: 0; color: var(--ds-text-muted); font-size: 13px; }
+.search-again { display: flex; gap: var(--ds-space-2); max-width: 640px; }
+.search-again input { flex: 1; min-width: 0; }
+.search-empty { padding: var(--ds-space-8) var(--ds-space-4); border: 1px dashed var(--ds-border-strong); border-radius: var(--ds-radius-lg); background: var(--ds-surface); color: var(--ds-text-muted); text-align: center; }
+.search-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--ds-space-4); align-items: start; }
+.search-group { border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-shadow-xs); overflow: hidden; }
+.search-group header { display: flex; align-items: center; justify-content: space-between; padding: var(--ds-space-3) var(--ds-space-4); border-bottom: 1px solid var(--ds-border); background: var(--ds-surface-muted); }
+.search-group h2 { margin: 0; font-size: 14px; color: var(--ds-text); }
+.search-group header span { min-width: 24px; padding: 2px 8px; border-radius: var(--ds-radius-full); background: var(--ds-primary-soft); color: var(--ds-primary); font-size: 12px; font-weight: 700; text-align: center; }
+.search-group ul { margin: 0; padding: 0; list-style: none; }
+.search-group li + li { border-top: 1px solid var(--ds-border); }
+.search-group a { display: grid; gap: 2px; min-height: 52px; padding: var(--ds-space-3) var(--ds-space-4); color: inherit; text-decoration: none; transition: background-color var(--ds-duration-fast) ease-out; }
+.search-group a:hover, .search-group a:focus-visible { background: var(--ds-primary-soft); }
+.search-group a strong { color: var(--ds-text); font-size: 14px; }
+.search-group a span { color: var(--ds-text-muted); font-size: 12px; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .search-again { flex-direction: column; }
+  .search-groups { grid-template-columns: 1fr; }
+}

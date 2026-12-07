@@ -1,0 +1,48 @@
+/* SIMS – chuyển động (Bước 3). Thời lượng lấy từ token; tất cả tắt khi prefers-reduced-motion. */
+
+/* 1. Màu nút và viền: 150ms ease-out (đã đặt trong components.css). Bỏ hiệu ứng nhảy lên khi di chuột. */
+.sims-tailwind .sims-button:hover { transform: none; }
+
+/* 2. Thẻ và bảng hiện khi tải trang: mờ dần + trượt 8px, tối đa 300ms, chạy một lần mỗi lần tải. */
+@keyframes ds-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Chỉ các khối nội dung thường; bỏ qua ngăn kéo/hộp thoại/nền mờ (chúng tự ẩn bằng transform/opacity).
+   fill-mode "backwards": sau khi chạy xong, phần tử trở lại đúng style gốc của nó. */
+.sims-tailwind.sims-role .sims-content > :is(section, header, article, form, div, nav):not(aside, dialog, [class*="backdrop"], [class*="drawer"], [class*="modal"], [class*="overlay"], [class*="detail"], [hidden]) {
+  animation: ds-enter var(--ds-duration-slow) var(--ds-ease-out) backwards;
+}
+.sims-tailwind.sims-role .sims-content > :nth-child(3) { animation-delay: 40ms; }
+.sims-tailwind.sims-role .sims-content > :nth-child(n+4) { animation-delay: 80ms; }
+
+/* 3. Icon trong nút và menu: dịch nhẹ khi di chuột, 200ms */
+.sims-tailwind :is(.sims-button, .sims-nav__item) svg { transition: transform var(--ds-duration-base) var(--ds-ease-out); }
+.sims-tailwind .sims-button:hover:not(:disabled) svg { transform: translateX(2px); }
+.sims-tailwind .sims-nav__item:hover svg { transform: translateX(2px); }
+.sims-tailwind .sims-profile__chevron svg { transition: transform var(--ds-duration-base) var(--ds-ease-out); }
+.sims-tailwind .sims-profile-menu[open] .sims-profile__chevron svg { transform: rotate(180deg); }
+
+/* 4. Sidebar trên màn nhỏ: trượt 200ms */
+.sims-tailwind.sims-role .sims-sidebar { transition: transform var(--ds-duration-base) var(--ds-ease-out); }
+
+/* 5. Toast: trượt vào từ mép trái; motion.js tự ẩn sau 4 giây */
+@keyframes ds-toast-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+.sims-tailwind .sims-toast { animation: ds-toast-in var(--ds-duration-slow) var(--ds-ease-out) both; }
+.sims-tailwind .sims-toast.is-leaving {
+  opacity: 0; transform: translateX(-16px);
+  transition: opacity var(--ds-duration-base) ease-in, transform var(--ds-duration-base) ease-in;
+}
+
+/* 6. Không chuyển động trong bảng điểm và điểm danh để tránh nhầm khi nhập liệu */
+.sims-tailwind :is(.grade-table, .grade-table-wrap, .attendance-table, .attendance-table-wrap) :is(*, *::before, *::after) {
+  transition: none !important;
+  animation: none !important;
+  transform: none !important;
+}
+
+/* 7. Giảm chuyển động */
+@media (prefers-reduced-motion: reduce) {
+  .sims-tailwind *, .sims-tailwind *::before, .sims-tailwind *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

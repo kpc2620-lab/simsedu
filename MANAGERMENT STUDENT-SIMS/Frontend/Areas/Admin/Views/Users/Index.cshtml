@@ -1,0 +1,133 @@
+﻿@model UserListViewModel
+@inject MANAGERMENT_STUDENT_SIMS.Services.PermissionService PermissionService
+@{
+    var canCreate = await PermissionService.HasPermission("Admin", "Người dùng", "Thêm mới");
+    var canEdit = await PermissionService.HasPermission("Admin", "Người dùng", "Sửa");
+    var canExport = await PermissionService.HasPermission("Admin", "Người dùng", "Xuất file");
+    ViewData["Title"] = "Users & Roles";
+    ViewData["Subtitle"] = "Manage accounts, roles and system access";
+    var firstItem = Model.TotalItems == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var lastItem = Math.Min(Model.Page * Model.PageSize, Model.TotalItems);
+    string PageUrl(int page) => Url.Action("Index", new { search = Model.Search, role = Model.Role, department = Model.Department, page, pageSize = Model.PageSize }) ?? "#";
+    string RoleText(string role) => role switch { "Admin" => "Administrator", "Teacher" => "Lecturer", _ => "Student" };
+    string TabUrl(string role) => Url.Action("Index", new { search = Model.Search, role, department = Model.Department, pageSize = Model.PageSize }) ?? "#";
+    var resetUsername = TempData["ResetUsername"] as string;
+    var resetPassword = TempData["ResetPassword"] as string;
+}
+
+@if (TempData["Success"] is string success) { <div class="sims-toast sims-toast--success"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> @success</div> }
+@if (TempData["Error"] is string error) { <div class="sims-toast sims-toast--error">! @error</div> }
+@if (!string.IsNullOrWhiteSpace(resetUsername) && !string.IsNullOrWhiteSpace(resetPassword))
+{
+    <section class="user-reset-result" role="status"><div><strong>Temporary password for @resetUsername</strong><p>This information is shown only once. Note it down and pass it to the user through a suitable channel.</p></div><code>@resetPassword</code></section>
+}
+
+<section class="students-heading">
+    <div><span class="sims-kicker sims-kicker--blue">SYSTEM ADMINISTRATION</span><p>Centralized account and permission control for the whole school.</p></div>
+    <div class="students-heading__actions">
+        @if (canExport) { <a class="sims-button sims-button--secondary" asp-action="Export" asp-route-search="@Model.Search" asp-route-role="@Model.Role" asp-route-department="@Model.Department"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg> Export list</a> }
+        <button class="sims-button sims-button--secondary" type="button" data-ldap-sync>LDAP/SSO sync</button>
+        @if (canCreate) { <button class="sims-button sims-button--primary" type="button" data-user-create>＋ Add user</button> }
+    </div>
+</section>
+
+<section class="user-stats" aria-label="User statistics">
+    <article><i class="user-stat-icon user-stat-icon--blue"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></i><div><span>TOTAL USERS</span><strong>@Model.TotalUsers</strong><small>All system accounts</small></div></article>
+    <article><i class="user-stat-icon user-stat-icon--green"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></i><div><span>ACTIVE</span><strong>@Model.ActiveUsers</strong><small>Can sign in</small></div></article>
+    <article><i class="user-stat-icon user-stat-icon--red">⊘</i><div><span>LOCKED ACCOUNTS</span><strong class="text-danger">@Model.LockedUsers</strong><small>Access suspended</small></div></article>
+    <article><i class="user-stat-icon user-stat-icon--violet">◆</i><div><span>ADMINISTRATORS</span><strong>@Model.AdminUsers</strong><small>System administration rights</small></div></article>
+</section>
+
+<div class="users-layout">
+    <section class="users-panel">
+        <nav class="user-role-tabs" aria-label="Filter by role">
+            <a class="@(string.IsNullOrEmpty(Model.Role) ? "is-active" : "")" href="@TabUrl("")">All <span>@Model.TotalUsers.ToString("N0")</span></a>
+            <a class="@(Model.Role == "Admin" ? "is-active" : "")" href="@TabUrl("Admin")">Administrator <span>@Model.AdminUsers.ToString("N0")</span></a>
+            <a class="@(Model.Role == "Teacher" ? "is-active" : "")" href="@TabUrl("Teacher")">Lecturer <span>@Model.TeacherUsers.ToString("N0")</span></a>
+            <a class="@(Model.Role == "Student" ? "is-active" : "")" href="@TabUrl("Student")">Student <span>@Model.StudentUsers.ToString("N0")</span></a>
+        </nav>
+        <form method="get" class="user-filters">
+            <label class="students-search"><span><svg class="sims-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span><input name="search" value="@Model.Search" placeholder="Search name, account or email..." /></label>
+            <select name="role"><option value="">All roles</option>@foreach (var item in Model.Roles) { <option value="@item" selected="@(item == Model.Role)">@RoleText(item)</option> }</select>
+            <select name="department"><option value="">All units</option>@foreach (var item in Model.Departments) { <option value="@item" selected="@(item == Model.Department)">@item</option> }</select>
+            <button class="sims-button sims-button--primary" type="submit">Filter</button>
+            <a asp-action="Index">Clear filters</a>
+        </form>
+        <div class="users-table-wrap">
+            <table class="users-table">
+                <thead><tr><th>User</th><th>Role</th><th>Unit</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                @if (Model.Users.Count == 0) { <tr><td colspan="5" class="sims-table__empty">No matching users found.</td></tr> }
+                @foreach (var user in Model.Users)
+                {
+                    var isSelf = user.Id == Model.CurrentUserId;
+                    <tr class="user-row" tabindex="0" role="button" data-user-row data-id="@user.Id" data-name="@user.FullName" data-username="@user.Username" data-email="@user.Email" data-role="@user.Role" data-role-text="@RoleText(user.Role)" data-department="@user.DepartmentName" data-status="@user.Status" data-last-login="@(user.LastLogin?.ToString("dd/MM/yyyy HH:mm") ?? "Never signed in")" data-self="@isSelf.ToString().ToLowerInvariant()">
+                        <td><div class="user-person"><span>@user.FullName.Trim().Substring(0, 1).ToUpperInvariant()</span><div><strong>@user.FullName</strong><small>@@@user.Username · @user.Email</small></div></div></td>
+                        <td><span class="user-role user-role--@user.Role.ToLowerInvariant()">@RoleText(user.Role)</span></td>
+                        <td><strong>@user.DepartmentName</strong></td>
+                        <td><span class="sims-badge sims-badge--@(user.Status == AccountStatus.Active ? "success" : "danger")">● @(user.Status == AccountStatus.Active ? "Active" : "Locked")</span></td>
+                        <td><button class="user-open" type="button" aria-label="View details">›</button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <footer class="students-pagination">
+            <span>Showing @firstItem–@lastItem of @Model.TotalItems users</span>
+            <form method="get"><input type="hidden" name="search" value="@Model.Search" /><input type="hidden" name="role" value="@Model.Role" /><input type="hidden" name="department" value="@Model.Department" /><label>Rows: <select name="pageSize" onchange="this.form.submit()"><option selected="@(Model.PageSize == 10)">10</option><option selected="@(Model.PageSize == 20)">20</option><option selected="@(Model.PageSize == 50)">50</option></select></label></form>
+            <nav class="sims-pagination"><a class="@(Model.Page == 1 ? "is-disabled" : "")" href="@PageUrl(Model.Page - 1)">‹</a>@for (var p = 1; p <= Model.TotalPages; p++) { <a class="@(p == Model.Page ? "is-active" : "")" href="@PageUrl(p)">@p</a> }<a class="@(Model.Page == Model.TotalPages ? "is-disabled" : "")" href="@PageUrl(Model.Page + 1)">›</a></nav>
+        </footer>
+    </section>
+
+    <aside class="user-detail" data-user-detail>
+        <div class="user-detail__empty" data-user-empty><span><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><strong>Select a user</strong><small>Details and access rights will appear here.</small></div>
+        <div data-user-content hidden>
+            <header><span class="user-detail__avatar" data-detail-avatar>U</span><div><h2 data-detail-name>User</h2><p>@@<span data-detail-username></span></p></div></header>
+            <dl><div><dt>Email</dt><dd data-detail-email></dd></div><div><dt>Unit</dt><dd data-detail-department></dd></div><div><dt>Last login</dt><dd data-detail-last-login></dd></div><div><dt>Status</dt><dd data-detail-status></dd></div></dl>
+            <form hidden="@(!canEdit)" asp-action="ChangeRole" method="post" class="user-detail__form">
+                @Html.AntiForgeryToken()<input type="hidden" name="id" data-role-id />
+                <strong class="user-role-title">System role</strong>
+                <div class="user-role-options" role="radiogroup" aria-label="System role">
+                    @foreach (var item in Model.Roles)
+                    {
+                        <label class="user-role-option"><input type="radio" name="role" value="@item" data-role-radio /><span><strong>@RoleText(item)</strong><small>@(item == "Admin" ? "Manage the entire system" : item == "Teacher" ? "Manage class sections and grades" : "View details and register for courses")</small></span></label>
+                    }
+                </div>
+                <p class="user-role-warning">Note: Changing the role updates the account's access rights. Each user has exactly one role.</p>
+                <label class="user-role-warning">Linked profile code when changing Admin to Lecturer/Student
+                    <input name="relatedEntityId" placeholder="GV003 or SV2024009" />
+                </label>
+                <button class="sims-button sims-button--primary sims-button--block" type="submit" data-role-submit>Save role change</button>
+            </form>
+            <form hidden="@(!canEdit)" asp-action="ToggleLock" method="post" class="user-lock-form">
+                @Html.AntiForgeryToken()<input type="hidden" name="id" data-lock-id />
+                <button class="sims-button sims-button--danger sims-button--block" type="submit" data-lock-button>Lock account</button>
+            </form>
+            <form hidden="@(!canEdit)" asp-action="ResetPassword" method="post" class="user-reset-form" data-reset-form>
+                @Html.AntiForgeryToken()<input type="hidden" name="id" data-reset-id />
+                <button class="sims-button sims-button--secondary sims-button--block" type="submit" data-reset-button>Reset password</button>
+            </form>
+            <p class="user-self-note" data-self-note hidden>The signed-in account cannot lock or demote itself.</p>
+        </div>
+    </aside>
+</div>
+
+<dialog class="user-dialog" id="userDialog">
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <header><div><span class="sims-kicker sims-kicker--blue">NEW ACCOUNTS</span><h2>Add user</h2></div><button type="button" data-user-close>×</button></header>
+        <div class="user-form-grid">
+            <label>Full name *<input required maxlength="100" name="FullName" /></label>
+            <label>Username *<input required minlength="3" maxlength="50" name="Username" autocomplete="off" /></label>
+            <label>Email *<input required type="email" name="Email" /></label>
+            <label>Initial password *<input required minlength="8" type="password" name="Password" autocomplete="new-password" /></label>
+            <label>Role *<select name="Role"><option value="Admin">Administrator</option></select></label>
+            <label>Department / Faculty *<input required name="DepartmentName" list="departments" /></label>
+            <p class="wide">Create Lecturer accounts in <a asp-area="Admin" asp-controller="Faculties" asp-action="Index">Lecturer List</a>; create Student accounts in <a asp-area="Admin" asp-controller="Students" asp-action="Index">Student List</a>.</p>
+            <datalist id="departments">@foreach (var item in Model.Departments) { <option value="@item"></option> }</datalist>
+        </div>
+        <footer><button class="sims-button sims-button--secondary" type="button" data-user-close>Cancel</button><button class="sims-button sims-button--primary" type="submit">Create account</button></footer>
+    </form>
+</dialog>
+
+@section Scripts { <script src="~/js/users.js" asp-append-version="true"></script> }

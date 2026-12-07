@@ -1,0 +1,67 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.StudentTuitionViewModel
+@{
+    ViewData["Title"] = "Tuition";
+    ViewData["Subtitle"] = "Track tuition by semester";
+    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+}
+<link rel="stylesheet" href="~/css/tuition.css" asp-append-version="true" />
+<section class="tuition-heading"><div><span class="sims-kicker sims-kicker--blue">STUDENT PORTAL</span><h1>Tuition</h1><p>@Model.Student.FullName · @Model.Student.StudentCode</p></div></section>
+@if (TempData["Error"] is string payError) { <div class="sims-toast sims-toast--error">@payError</div> }
+@if (TempData["Success"] is string paySuccess) { <div class="sims-toast sims-toast--success">@paySuccess</div> }
+@if (Model.TotalBalance > 0) { <div class="tuition-warning">You owe @Model.TotalBalance.ToString("N0", vi) ₫ tuition.</div> }
+@if (Model.Semesters.Count == 0) { <div class="result-empty">No registered courses or tuition payments yet.</div> }
+@foreach (var semester in Model.Semesters)
+{
+    <section class="tuition-card"><header><h2>@semester.SemesterName</h2><span class="tuition-status">@semester.Status</span></header>
+        <div class="tuition-kpis"><div><small>Credits</small><strong>@semester.Credits</strong></div><div><small>Price / credit</small><strong>@semester.PricePerCredit.ToString("N0", vi) ₫</strong></div><div><small>Amount due</small><strong>@semester.Due.ToString("N0", vi) ₫</strong></div><div><small>Paid</small><strong>@semester.Paid.ToString("N0", vi) ₫</strong></div><div><small>Outstanding</small><strong>@semester.Balance.ToString("N0", vi) ₫</strong></div></div>
+        @if (semester.Charges.Count > 0)
+        {
+            <h3>Other fees</h3>
+            <div class="result-table-wrap"><table><thead><tr><th>Fee</th><th>Amount</th><th>Due date</th><th>Apply</th></tr></thead><tbody>@foreach (var charge in semester.Charges) { <tr><td>@charge.Name</td><td>@charge.Amount.ToString("N0", vi) ₫</td><td>@charge.DueDate.ToString("dd/MM/yyyy")</td><td>@charge.TargetText</td></tr> }</tbody></table></div>
+            <p class="tuition-muted">Tuition for credits: @semester.CreditFee.ToString("N0", vi) ₫ · Other fee: @semester.Charges.Sum(x => x.Amount).ToString("N0", vi) ₫</p>
+        }
+        @if (semester.Balance > 0)
+        {
+            if (ViewBag.PaymentEnabled == true)
+            {
+                <form asp-action="Pay" method="post" class="tuition-action" onsubmit="return confirm('Go to VNPay to pay @semester.Balance.ToString("N0", vi) ₫?')">@Html.AntiForgeryToken()<input type="hidden" name="semesterName" value="@semester.SemesterName" />
+                    <button type="submit" class="sims-button sims-button--primary">Payment @semester.Balance.ToString("N0", vi) ₫ via VNPay</button>
+                    <small class="tuition-muted">Pay the full outstanding balance for the semester. Tuition is updated after VNPay confirms.</small></form>
+            }
+            else if (ViewBag.BankTransfer is MANAGERMENT_STUDENT_SIMS.Services.BankTransferService bank)
+            {
+                var content = MANAGERMENT_STUDENT_SIMS.Services.BankTransferService.TransferContent(Model.Student.StudentCode, Model.Student.FullName, semester.SemesterName);
+                <div class="tuition-action">
+                    <button type="button" class="sims-button sims-button--primary" data-qr-open
+                            data-semester="@semester.SemesterName" data-amount="@semester.Balance.ToString("N0", vi) ₫" data-content="@content">Payment @semester.Balance.ToString("N0", vi) ₫</button>
+                    <small class="tuition-muted">Pay the full outstanding balance by bank transfer.</small>
+                </div>
+            }
+            else
+            {
+                @* VNPay keys are not configured: the button stays disabled and nothing is marked as paid. *@
+                <div class="tuition-action"><button type="button" class="sims-button sims-button--primary" disabled aria-disabled="true">Payment @semester.Balance.ToString("N0", vi) ₫</button>
+                    <small class="tuition-muted">Waiting for the payment gateway connection.</small></div>
+            }
+        }
+        <h3>Payment history</h3>
+        @if (semester.Payments.Count == 0) { <p class="tuition-muted">No payments yet.</p> }
+        else { <div class="result-table-wrap"><table><thead><tr><th>Time</th><th>Amount</th><th>Method</th><th>Notes</th></tr></thead><tbody>@foreach (var payment in semester.Payments) { <tr><td>@payment.PaidAt.ToString("dd/MM/yyyy HH:mm")</td><td>@payment.Amount.ToString("N0", vi) ₫</td><td>@payment.Method</td><td>@payment.Note</td></tr> }</tbody></table></div> }
+    </section>
+}
+@if (ViewBag.BankTransfer is MANAGERMENT_STUDENT_SIMS.Services.BankTransferService qrBank)
+{
+    <dialog class="tuition-qr-dialog" id="tuition-qr" aria-labelledby="tuition-qr-title">
+        <form id="tuition-qr-token">@Html.AntiForgeryToken()</form>
+        <header><h2 id="tuition-qr-title">Scan to pay</h2><button type="button" class="tuition-qr-close" data-qr-close aria-label="Close">×</button></header>
+        <img src="@Url.Content("~" + qrBank.QrImage)" alt="Bank QR code" width="280" height="280" />
+        <dl>
+            <dt>Amount</dt><dd data-qr-amount></dd>
+            <dt>Content</dt><dd><code data-qr-content></code></dd>
+        </dl>
+        <p class="tuition-qr-note">Enter the exact amount and content above in your banking app.</p>
+        <div class="tuition-qr-status" data-qr-status role="status" aria-live="polite"><span class="tuition-qr-spinner" aria-hidden="true"></span> Waiting for the transfer…</div>
+    </dialog>
+    <script src="~/js/tuition-qr.js" asp-append-version="true"
+            data-start-url="@Url.Action("StartTransfer")" data-status-url="@Url.Action("TransferStatus")"></script>
+}

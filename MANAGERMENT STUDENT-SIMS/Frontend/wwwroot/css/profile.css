@@ -1,0 +1,35 @@
+/* Hồ sơ cá nhân: thẻ nhận diện, số liệu và trạng thái. Dùng biến màu sẵn có của SIMS. */
+.account-profile__identity{display:flex;align-items:center;gap:14px;margin:-20px -20px 18px;padding:20px;border-bottom:1px solid var(--sims-border-soft);border-radius:var(--sims-radius-lg) var(--sims-radius-lg) 0 0;background:linear-gradient(135deg,var(--sims-primary-soft),var(--sims-surface))}
+.account-profile__avatar{display:grid;place-items:center;flex:0 0 56px;width:56px;height:56px;border-radius:50%;background:var(--sims-primary);color:#fff;font-size:22px;font-weight:800}
+.account-profile__avatar-form{margin:0}
+.account-profile__avatar{position:relative;cursor:pointer;box-shadow:0 0 0 3px var(--sims-surface),0 4px 12px rgba(15,23,42,.15)}
+.account-profile__avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.sims-tailwind .sims-content .account-profile__identity .account-profile__avatar,
+.sims-tailwind .sims-content .account-profile__identity .account-profile__initial{color:#fff}
+.account-profile__avatar-overlay{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:rgba(15,23,42,.55);color:#fff;font-size:12px;font-weight:700;opacity:0;transition:opacity .15s}
+.account-profile__avatar:hover .account-profile__avatar-overlay,.account-profile__avatar:focus-within .account-profile__avatar-overlay{opacity:1}
+.account-profile__camera{position:absolute;right:-2px;bottom:-2px;display:grid;place-items:center;width:22px;height:22px;border:2px solid var(--sims-surface);border-radius:50%;background:var(--sims-surface);color:var(--sims-primary);box-shadow:0 1px 4px rgba(15,23,42,.25)}
+.account-profile__camera svg{width:13px;height:13px}
+.account-profile__avatar:focus-within{outline:2px solid var(--sims-primary);outline-offset:3px}
+.sims-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.account-profile__avatar-remove{margin:-8px 0 14px}
+.account-profile__link-button{border:0;background:none;color:#b91c1c;font:600 12px var(--sims-font);cursor:pointer}
+.account-profile__identity>div{display:grid;gap:3px;min-width:0}
+.account-profile__identity strong{color:var(--sims-text);font-size:17px}
+.account-profile__identity span{color:var(--sims-text-muted);font-size:12px}
+.account-profile__role{justify-self:start;margin-top:3px;padding:3px 10px;border-radius:999px;background:var(--sims-primary-soft);color:var(--sims-primary);font-size:12px;font-style:normal;font-weight:700}
+.account-profile__role--teacher{background:#ecfdf5;color:#047857}
+.account-profile__role--student{background:#eff6ff;color:#1d4ed8}
+.account-profile__subtitle{margin-top:22px !important}
+.account-profile__stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.account-profile__stats>div{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--sims-border-soft);border-radius:var(--sims-radius);background:var(--sims-surface-muted,#f8fafc)}
+.account-profile__stats span{color:var(--sims-text-muted);font-size:12px;font-weight:600}
+.account-profile__stats strong{color:var(--sims-primary);font-size:20px}
+.account-profile__hint{margin:8px 0 0;color:var(--sims-text-muted);font-size:12px}
+.account-profile__status{padding:3px 9px;border-radius:999px;font-size:12px}
+.account-profile__status--active{background:#ecfdf5;color:#047857}
+.account-profile__status--inactive,.account-profile__status--locked{background:#fef2f2;color:#b91c1c}
+@media (max-width:900px){.account-profile__grid{grid-template-columns:1fr}}
+
+/* Điện thoại: thẻ dùng đệm 16px (responsive-v2.css) nên dải đầu thẻ kéo ra đúng 16px, không lệch mép */
+@media (max-width:767px){.account-profile__identity{margin:-16px -16px 16px;padding:16px}}

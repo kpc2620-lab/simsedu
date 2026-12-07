@@ -1,0 +1,31 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Models.StudentResultsViewModel
+@{
+    var area = ViewData["ResultsArea"]?.ToString() ?? "Student";
+}
+<div class="result-page">
+    <div class="result-topline"><div><span>ACADEMIC RESULTS</span><h1>Full Transcript</h1></div>
+        @* Export CSV and Print / Save PDF chỉ dành cho Administrator; students chỉ xem trên trang. *@@if (area == "Admin") { <div class="result-actions"><a asp-area="Admin" asp-controller="Results" asp-action="ExportTranscript" asp-route-studentCode="@Model.Student.StudentCode">Export CSV</a><button type="button" onclick="window.print()" title="Open the print dialog, choose &quot;Save as PDF&quot;">Print / Save PDF</button></div> }
+    </div>
+    <section class="result-profile"><div class="result-avatar">@Model.Student.FullName.FirstOrDefault()</div><div><strong>@Model.Student.FullName</strong><p>@Model.Student.StudentCode · @Model.Student.Cohort · @Model.Student.Major</p></div></section>
+    <section class="result-summary">
+        <article><small>CUMULATIVE GPA</small><strong>@Model.CalculatedCpa.ToString("0.00")</strong><span>4.0 scale</span></article>
+        <article><small>CREDITS EARNED</small><strong>@Model.PassedCredits</strong><span>Only courses with locked grades are counted</span></article>
+        <article><small>SEMESTERS WITH GRADES</small><strong>@Model.Semesters.Count</strong><span>Full Transcript</span></article>
+    </section>
+    @if (Model.CpaMismatch) { <p class="result-notice">Recalculated GPA: @Model.CalculatedCpa.ToString("0.00"); GPA stored in the profile: @Model.Student.Cpa.ToString("0.00"). The data has not been changed automatically.</p> }
+    <section class="result-card">
+        @if (Model.Semesters.Count == 0) { <div class="result-empty">No courses have locked grades yet.</div> }
+        @foreach (var semester in Model.Semesters)
+        {
+            <details class="result-semester" open><summary><span><strong>@semester.Name</strong><small>@semester.Courses.Count locked courses</small></span><span>SEMESTER GPA <b>@semester.Gpa4.ToString("0.00")</b> · CREDITS EARNED <b>@semester.PassedCredits</b></span></summary>
+                <div class="result-table-wrap"><table><thead><tr><th>COURSE CODE</th><th>COURSE NAME</th><th>CREDITS</th><th>CC</th><th>TH</th><th>GK</th><th>CK</th><th>TOTAL 10-PT</th><th>LETTER GRADE</th><th>4-PT</th></tr></thead><tbody>
+                @foreach (var row in semester.Courses)
+                {
+                    var grade = row.LockedGrade!;
+                    <tr><td>@row.CourseCode</td><td><strong>@row.CourseName</strong><small>@row.SectionCode</small></td><td>@row.Credits</td><td>@grade.ScoreAttendance.ToString("0.#")</td><td>@grade.ScorePractical.ToString("0.#")</td><td>@grade.ScoreMidterm.ToString("0.#")</td><td>@grade.ScoreFinal.ToString("0.#")</td><td>@grade.ScoreTotal10.ToString("0.#")</td><td><span class="result-grade @(grade.LetterGrade == "F" ? "fail" : "")">@grade.LetterGrade</span></td><td>@grade.ScoreGpa4.ToString("0.#")</td></tr>
+                }
+                </tbody></table></div>
+            </details>
+        }
+    </section>
+</div>

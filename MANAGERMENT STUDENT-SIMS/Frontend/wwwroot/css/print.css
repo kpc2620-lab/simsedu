@@ -1,0 +1,16 @@
+/* Print / "Lưu dưới dạng PDF": only the page content, without the app shell or controls. */
+@page { size: A4; margin: 14mm; }
+@media print {
+  .sims-sidebar, .sims-sidebar-backdrop, .sims-header, .sims-toast,
+  .sims-content form, .sims-content button, .sims-content .sims-button,
+  .sims-content dialog, [data-print-hide] { display: none !important; }
+  html, body { background: #fff !important; }
+  .sims-viewport { display: block !important; width: auto !important; min-height: 0 !important; box-shadow: none !important; }
+  .sims-workspace, .sims-content { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .sims-content { animation: none !important; }
+  .sims-content * { box-shadow: none !important; }
+  .sims-content table { width: 100% !important; border-collapse: collapse; }
+  .sims-content tr, .sims-content article, .sims-content section { break-inside: avoid; }
+  .sims-content [class*="table-wrap"] { overflow: visible !important; max-height: none !important; }
+  a[href]::after { content: none !important; }
+}

@@ -1,0 +1,53 @@
+/* Quản lý Chuyên ngành — layout only; colors, fonts and table/dialog styles come from site.css and faculties.css. */
+.major-row.is-selected td { background: var(--sims-surface-subtle); }
+.major-row.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--sims-primary); }
+.major-tag { margin-left: 8px; vertical-align: middle; }
+.major-actions { text-align: right; }
+.major-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.major-row-actions form { display: inline; margin: 0; }
+.faculty-link.major-danger { color: var(--sims-danger, #dc2626); }
+
+.major-detail { margin-top: 16px; padding: 20px 24px 8px; }
+.major-detail__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--sims-border-soft); }
+.major-detail__head h2 { margin: 0 0 4px; font-size: 20px; line-height: 28px; }
+.major-detail__head p { margin: 0; color: var(--sims-text-muted); font-size: var(--sims-font-size-secondary); }
+.major-detail__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+/* Full-bleed table: responsive.css caps table wraps at max-width:100%, so widen both width and max-width. */
+.major-detail .faculty-table-wrap { margin: 0 -24px; width: calc(100% + 48px); max-width: calc(100% + 48px); }
+.major-detail .faculty-table-wrap th:first-child, .major-detail .faculty-table-wrap td:first-child { padding-left: 24px; }
+.major-detail .faculty-table-wrap td:last-child, .major-detail .faculty-table-wrap th:last-child { padding-right: 24px; text-align: right; }
+.major-detail .faculty-empty { text-align: center; padding: 32px 0; }
+.major-chip { margin: 2px 4px 2px 0; }
+.major-prereq-name { margin-right: 4px; font-weight: 600; }
+
+.major-dialog-note { margin: 10px 0 0; color: var(--sims-text-muted); font-size: var(--sims-font-size-secondary); }
+.major-dialog-tools { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.major-dialog-tools input[type="search"] { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--sims-border); border-radius: 7px; font: inherit; }
+.major-dialog-tools label { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: var(--sims-font-size-secondary); }
+.major-check-list { display: grid; gap: 6px; max-height: 52vh; margin: 12px 0 16px; overflow: auto; }
+.major-check { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--sims-border-soft); border-radius: 8px; font-size: var(--sims-font-size-secondary); cursor: pointer; }
+.major-check:has(input:checked) { border-color: var(--sims-primary); background: var(--sims-surface-subtle); }
+.major-check input { width: 16px; height: 16px; margin: 0; flex: none; }
+.major-check strong { flex: none; min-width: 72px; }
+.major-check small { margin-left: auto; color: var(--sims-text-muted); white-space: nowrap; }
+.faculty-dialog .major-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.faculty-dialog .major-dialog-footer span { color: var(--sims-text-muted); font-size: var(--sims-font-size-secondary); }
+
+/* Danh mục Môn học: prerequisite column grouped by major. */
+.course-prereq-list { display: grid; gap: 6px; }
+.course-prereq-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.course-prereq-major { margin-right: 2px; color: var(--sims-text-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.course-prereq-major::after { content: ":"; }
+.course-prereq-arrow { color: var(--sims-text-muted); font-size: 12px; font-weight: 700; }
+
+/* Danh mục Môn học form: major checkboxes in place of the old prerequisite select. */
+.course-major-field { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.course-major-field legend { padding: 0; margin-bottom: 6px; font-size: var(--sims-font-size-secondary); font-weight: 700; }
+.course-major-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; max-height: 180px; overflow: auto; }
+
+@media (max-width: 720px) {
+  .major-detail { padding: 16px 16px 8px; }
+  .major-detail .faculty-table-wrap { margin: 0 -16px; width: calc(100% + 32px); max-width: calc(100% + 32px); }
+  .major-detail__head { flex-direction: column; }
+  .major-detail__actions { justify-content: flex-start; }
+}

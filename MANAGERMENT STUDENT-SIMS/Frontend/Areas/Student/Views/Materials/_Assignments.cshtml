@@ -1,0 +1,33 @@
+﻿@model IReadOnlyList<MANAGERMENT_STUDENT_SIMS.Models.Assignment>
+@using MANAGERMENT_STUDENT_SIMS.Models
+@{
+    var classes = ViewBag.Classes as IReadOnlyList<ClassSection> ?? [];
+    var selected = ViewBag.Selected as ClassSection;
+    var handed = ViewBag.Submissions as IReadOnlyList<Submission> ?? [];
+}
+@if (classes.Count == 0) { <div class="result-empty">You have not registered for any class section.</div> }
+else
+{
+    <form method="get" class="materials-selector"><label for="assignment-class">Class section</label><select id="assignment-class" name="sectionCode" onchange="this.form.submit()">@foreach (var cls in classes) { <option value="@cls.SectionCode" selected="@(cls.SectionCode == selected?.SectionCode)">@cls.SectionCode · @cls.CourseCode</option> }</select><input type="hidden" name="tab" value="assignments" /></form>
+    <section class="materials-list"><h2>Class assignments @selected?.SectionCode</h2>
+        @if (Model.Count == 0) { <div class="result-empty">This class has no assignments.</div> }
+        @foreach (var item in Model)
+        {
+            var entry = handed.FirstOrDefault(x => x.AssignmentId == item.Id);
+            <article class="assignment-card"><header><div><h3>@item.Title</h3><p>Due date: @item.DueAt.ToString("dd/MM/yyyy HH:mm") · Maximum score: @item.MaxScore.ToString("0.##")</p></div><span class="curriculum-status">@(entry is null ? "Not submitted" : entry.GradedAt is not null ? "Graded" : entry.IsLate ? "Late" : "Submitted")</span></header>
+                <p>@item.Description</p>
+                <p>Allowed submission formats: <strong>@item.AllowedSubmissionExtensions</strong> · Max 10 MB / file</p>
+                @if (!string.IsNullOrEmpty(item.AttachmentPath)) { <a asp-action="DownloadAssignmentAttachment" asp-route-id="@item.Id">Download attachment: @item.AttachmentName</a> }
+                @if (entry is not null) { <p>Submitted at @entry.SubmittedAt.ToString("dd/MM/yyyy HH:mm") · <a asp-action="DownloadSubmission" asp-route-id="@entry.Id">Download my submission</a></p> }
+                @if (entry?.GradedAt is not null) { <p><strong>Score: @entry.Score?.ToString("0.##") / @item.MaxScore.ToString("0.##")</strong> · Feedback: @entry.Feedback</p> }
+                <form asp-action="Submit" method="post" enctype="multipart/form-data" class="assignment-submit-form">
+                    @Html.AntiForgeryToken()<input type="hidden" name="assignmentId" value="@item.Id" />
+                    <label>One submission file (max 10 MB)<input name="file" type="file" accept="@MANAGERMENT_STUDENT_SIMS.Services.AssignmentService.AcceptAttribute([item.AllowedSubmissionExtensions])" required /></label>
+                    <label>Notes<input name="note" value="@entry?.Note" placeholder="Note for the lecturer" /></label>
+                    <button class="sims-button sims-button--primary" type="submit">@(entry is null ? "Submit" : "Resubmit")</button>
+                </form>
+                @if (DateTime.Now > item.DueAt) { <small class="student-attendance-warning">Overdue; new submissions will be marked late.</small> }
+            </article>
+        }
+    </section>
+}

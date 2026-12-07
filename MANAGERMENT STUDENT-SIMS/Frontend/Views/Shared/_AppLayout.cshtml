@@ -1,0 +1,59 @@
+﻿@using MANAGERMENT_STUDENT_SIMS.Models
+@{
+    var isAdmin = User.IsInRole("Admin");
+    var isTeacher = User.IsInRole("Teacher");
+    var roleClass = isAdmin ? "admin" : isTeacher ? "teacher" : "student";
+    var header = new HeaderViewModel
+    {
+        Title = ViewData["Title"]?.ToString() ?? "SIMS Portal",
+        Subtitle = ViewData["Subtitle"]?.ToString() ?? "Training management system",
+        ShowSearch = isAdmin
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <partial name="_Favicons" />
+    <title>@ViewData["Title"] - SIMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    @* display=optional: the cached Inter font is used when ready, otherwise the fallback stays for that page — no text reflow mid-page. *@
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+    @* All shell stylesheets load in <head>, in the same cascade order as before (responsive and tailwind used to sit at
+       the end of <body>, so the first paint happened without them and the layout jumped once they arrived). *@
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/sidebar-scroll.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/page-transitions.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/responsive.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/sidebar-static.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/responsive-v2.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/print.css" media="print" asp-append-version="true" />
+</head>
+<body class="sims-role sims-role--@roleClass sims-tailwind tw:antialiased" data-sidebar-role="@roleClass">
+    <a class="sims-skip-link" href="#main-content">Skip to main content</a>
+    <div class="sims-viewport">
+        <partial name="_Sidebar" />
+        @* Restore the menu scroll position before the first paint. This only works now that the stylesheets that make
+           .sims-nav scrollable are in <head>; with them at the end of <body> the menu was painted at the top and jumped. *@
+        <script>try { var simsNav = document.querySelector('.sims-nav'), simsSaved = sessionStorage.getItem('sims-sidebar-scroll-' + document.body.dataset.sidebarRole); if (simsNav && simsSaved !== null) simsNav.scrollTop = Number(simsSaved) || 0; } catch (e) { }</script>
+        <button type="button" class="sims-sidebar-backdrop" data-sidebar-close aria-label="Close menu" hidden></button>
+        <div class="sims-workspace tw:min-w-0">
+            <partial name="_Header" model="header" />
+            <main class="sims-content" id="main-content" tabindex="-1">@if (TempData["AccessDenied"] is string denied) { <div class="sims-alert sims-alert--error" role="alert">@denied</div> }@RenderBody()</main>
+        </div>
+    </div>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/portal-ui.js" asp-append-version="true"></script>
+    <script src="~/js/motion.js" asp-append-version="true"></script>
+    <script src="~/js/responsive-tables.js" asp-append-version="true"></script>
+    <script src="~/js/global-search.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+
+

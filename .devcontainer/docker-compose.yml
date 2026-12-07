@@ -1,0 +1,24 @@
+# The web container shares the database container's network, so SIMS reaches SQL Server at localhost,1433.
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+    volumes:
+      - ../..:/workspaces:cached
+    command: sleep infinity
+    network_mode: service:db
+    depends_on:
+      - db
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      # Password of a throw-away database that only exists inside this codespace (never reachable from outside).
+      MSSQL_SA_PASSWORD: "SimsDemo#2026!"
+    volumes:
+      - sims-sql:/var/opt/mssql
+
+volumes:
+  sims-sql:

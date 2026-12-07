@@ -1,0 +1,6 @@
+/* Only the report chart marks animate; dimensions and labels remain data-driven. */
+.quality-bars .quality-bar>span{transform-origin:center bottom}
+.quality-fill-list .report-progress-reveal::-webkit-progress-value{transform-origin:left center;animation:report-fill-in 650ms cubic-bezier(.2,.7,.2,1) both}
+.quality-fill-list .report-progress-reveal::-moz-progress-bar{transform-origin:left center;animation:report-fill-in 650ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes report-fill-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.quality-fill-list .report-progress-reveal::-webkit-progress-value,.quality-fill-list .report-progress-reveal::-moz-progress-bar{animation:none}}

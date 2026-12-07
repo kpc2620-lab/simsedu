@@ -1,0 +1,12 @@
+/* No cross-document snapshots: the sidebar/header never participate in page effects. */
+@view-transition { navigation: none; }
+html:has(.sims-role) { scrollbar-gutter: stable; }
+.sims-role .sims-sidebar,.sims-role .sims-header { view-transition-name:none;animation:none!important; }
+.sims-role .sims-sidebar .sims-nav,.sims-role .sims-sidebar .sims-nav__item { animation:none!important;transition:none!important;scroll-behavior:auto!important; }
+/* Keep shell geometry consistent across routes. */
+body.sims-role.sims-tailwind .sims-sidebar .sims-brand strong { font-size:18px;line-height:28px; }
+body.sims-role.sims-tailwind .sims-sidebar .sims-brand small { font-size:12px;line-height:16px; }
+/* Only the page content fades in; no sliding, scaling, or animation delay. */
+.sims-role .sims-content { view-transition-name:none;animation:sims-content-appear 140ms ease-out; }
+@keyframes sims-content-appear { from { opacity:.85; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .sims-role .sims-content { animation:none!important; } }

@@ -1,0 +1,171 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Areas.Student.Controllers.HomeController.StudentRegistrationViewModel
+@{
+    ViewData["Title"] = "Course Registration";
+    ViewData["PageTitle"] = "Course Registration";
+    ViewData["PageSubtitle"] = "Choose class sections in the current semester";
+    string DayText(int day) => day == 8 ? "Sunday" : $"Day {day}";
+}
+
+@if (TempData["Success"] is string success)
+{
+    <div class="e1-alert e1-alert-success">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="e1-alert e1-alert-error">@error</div>
+}
+@if (Model.TuitionBalance > 0)
+{
+    <div class="e1-alert e1-alert-error">You owe @Model.TuitionBalance.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) ₫ tuition. <a asp-area="Student" asp-controller="Tuition" asp-action="Index">View details</a></div>
+}
+@if (Model.Period is not null)
+{
+    <div class="e1-period e1-period-@Model.Period.Status.ToString().ToLowerInvariant()"><strong>Registration period: @(Model.Period.Status == RegistrationPeriodStatus.Open ? "Open" : Model.Period.Status == RegistrationPeriodStatus.Paused ? "Paused" : "Closed")</strong><span>@Model.Period.StartAt.ToString("dd/MM/yyyy HH:mm") — @Model.Period.EndAt.ToString("dd/MM/yyyy HH:mm")</span></div>
+}
+
+<section class="e1-toolbar">
+    <div>
+        <span class="e1-eyebrow">CURRENT SEMESTER</span>
+        <h1>Course Registration Portal</h1>
+        <p>@Model.Semester · Student @Model.Student.StudentCode</p>
+    </div>
+    <form method="get" class="e1-filters">
+        <label>
+            <span>Search</span>
+            <input name="search" value="@Model.Search" placeholder="Class code, course code or name..." />
+        </label>
+        <label>
+            <span>Schedule</span>
+            <select name="day">
+                <option value="">All days</option>
+                @for (var day = 2; day <= 8; day++)
+                {
+                    <option value="@day" selected="@(Model.Day == day)">@DayText(day)</option>
+                }
+            </select>
+        </label>
+        <label>
+            <span>Credits</span>
+            <select name="credits">
+                <option value="">All</option>
+                @for (var credit = 1; credit <= 4; credit++)
+                {
+                    <option value="@credit" selected="@(Model.Credits == credit)">@credit credits</option>
+                }
+            </select>
+        </label>
+        <button type="submit">Filter classes</button>
+    </form>
+</section>
+
+<div class="e1-layout">
+    <main class="e1-list">
+        <div class="e1-list-heading">
+            <div><strong>Open and registered class sections</strong><span>@Model.Sections.Count matching classes</span></div>
+        </div>
+        @if (Model.Sections.Count == 0)
+        {
+            <div class="e1-empty">No class sections match the filter.</div>
+        }
+        @foreach (var row in Model.Sections)
+        {
+            <article class="e1-course-card">
+                <div class="e1-course-main">
+                    <div class="e1-course-title">
+                        <div class="e1-code">@row.Section.SectionCode</div>
+                        <div>
+                            <h2>@row.Course.NameVi</h2>
+                            <p>@row.Course.CourseCode · @row.Course.TotalCredits credits</p>
+                        </div>
+                    </div>
+                    <div class="e1-meta-grid">
+                        <div><span>Lecturer</span><strong>@row.FacultyName</strong></div>
+                        <div><span>Schedule</span><strong>@DayText(row.Section.DayOfWeek) · Period @row.Section.StartPeriod-@row.Section.EndPeriod</strong></div>
+                        <div><span>Room</span><strong>@row.Section.Room</strong></div>
+                        <div><span>Enrollment</span><strong>@row.RegisteredCount / @row.Section.MaxCapacity</strong></div>
+                    </div>
+                    <div class="e1-capacity"><span style="width:@(Math.Min(100, row.Section.MaxCapacity == 0 ? 0 : row.RegisteredCount * 100 / row.Section.MaxCapacity))%"></span></div>
+                    <div class="e1-prerequisite">
+                        <span>Prerequisites</span>
+                        <strong>@row.PrerequisiteText</strong>
+                    </div>
+                </div>
+                <div class="e1-action">
+                    @if (row.IsRegistered)
+                    {
+                        <span class="e1-status e1-status-registered">@(row.Section.HasFinished ? "Completed" : row.Section.IsStudying ? "Registered · In progress" : row.Section.Status == SectionStatus.Open ? "Awaiting class approval" : "Registered")</span>
+                        @if (row.Section.IsStudying && row.Section.TeachingEndsAt is { } endsAt)
+                        {
+                            <small>Studied until @endsAt.ToString("dd/MM/yyyy")</small>
+                        }
+                        @if (row.Section.Status == SectionStatus.Open)
+                        {
+                        <form asp-area="Student" asp-controller="Home" asp-action="Cancel" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="sectionCode" value="@row.Section.SectionCode" />
+                            <button class="e1-btn e1-btn-cancel" type="submit">Cancel registration</button>
+                        </form>
+                        }
+                    }
+                    else
+                    {
+                        <span class="e1-status @(row.IsEligible ? "e1-status-open" : "e1-status-blocked")">@(row.IsEligible ? "Eligible" : "Not yet eligible")</span>
+                        @if (!row.IsEligible)
+                        {
+                            <ul class="e1-reasons" aria-label="Reason not eligible">
+                                @foreach (var reason in row.FailureReasons) { <li>@reason</li> }
+                            </ul>
+                        }
+                        <form asp-area="Student" asp-controller="Home" asp-action="Register" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="sectionCode" value="@row.Section.SectionCode" />
+                            <button class="e1-btn e1-btn-primary" type="submit" disabled="@(!row.IsEligible)">Register</button>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
+    </main>
+
+    <aside class="e1-slip">
+        <div class="e1-slip-header">
+            <span>REGISTRATION SLIP</span>
+            <h2>Selected courses</h2>
+        </div>
+        <div class="e1-credit-summary">
+            <div><strong>@Model.TotalCredits</strong><span>Registered credits</span></div>
+            <div><strong>@Model.CreditLimit</strong><span>Credit limit</span></div>
+        </div>
+        <div class="e1-credit-bar"><span style="width:@(Math.Min(100, Model.CreditLimit == 0 ? 0 : Model.TotalCredits * 100 / Model.CreditLimit))%"></span></div>
+        <div class="e1-registered-list">
+            @if (Model.Registered.Count == 0)
+            {
+                <p class="e1-empty-small">No courses in your registration slip yet.</p>
+            }
+            @foreach (var item in Model.Registered)
+            {
+                <div class="e1-registered-item">
+                    <div><strong>@item.Course.CourseCode</strong><span>@item.Course.NameVi · @(item.Section.HasFinished ? "Completed" : item.Section.IsStudying ? "Studying" : "Registered")</span></div>
+                    <b>@item.Course.TotalCredits TC</b>
+                </div>
+            }
+        </div>
+        <div class="e1-slip-total"><span>Total</span><strong>@Model.Registered.Count courses · @Model.TotalCredits credits</strong></div>
+        <div class="e1-upcoming"><h3>Upcoming deadlines</h3>
+            @if (Model.UpcomingAssignments.Count == 0) { <p>No pending assignments in the next 7 days.</p> }
+            @foreach (var item in Model.UpcomingAssignments)
+            {
+                <a asp-area="Student" asp-controller="Materials" asp-action="Index" asp-route-sectionCode="@item.SectionCode" asp-route-tab="assignments"><strong>@item.Title</strong><span>@item.SectionCode · Due @item.DueAt.ToString("dd/MM HH:mm")</span></a>
+            }
+        </div>
+    </aside>
+</div>
+
+<style>
+.e1-alert{margin:0 0 16px;padding:13px 16px;border-radius:12px;font-size:14px;font-weight:600}.e1-alert-success{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}.e1-alert-error{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}.e1-toolbar{background:#fff;border:1px solid #e7ebf3;border-radius:16px;padding:24px;margin-bottom:20px}.e1-eyebrow,.e1-slip-header span{font-size:var(--sims-font-size-secondary);font-weight:800;letter-spacing:.12em;color:var(--sims-primary)}.e1-toolbar h1{margin:6px 0 4px;font-size:25px;color:#172033}.e1-toolbar p{margin:0;color:#6b778c;font-size:14px}.e1-admin-mode{display:inline-flex;margin-top:10px;padding:5px 10px;border-radius:999px;background:#edf3ff;color:var(--sims-primary);font-size:12px;font-weight:700}.e1-filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end;margin-top:22px}.e1-filters label{display:grid;gap:7px}.e1-filters label span{font-size:12px;font-weight:700;color:#526078}.e1-filters input,.e1-filters select{height:42px;border:1px solid #dce2ec;border-radius:10px;background:#fff;padding:0 12px;font:inherit;color:#263247}.e1-filters button{height:42px;border:0;border-radius:10px;background:var(--sims-primary);color:#fff;padding:0 20px;font-weight:700}.e1-layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}.e1-list{display:grid;gap:12px}.e1-list-heading{padding:4px 4px 8px}.e1-list-heading div{display:flex;justify-content:space-between;align-items:center;color:#273449}.e1-list-heading span{font-size:13px;color:var(--ds-text-muted)}.e1-course-card{display:grid;grid-template-columns:minmax(0,1fr) 150px;background:#fff;border:1px solid #e5eaf2;border-radius:14px;overflow:hidden;box-shadow:0 3px 12px rgba(24,39,75,.04)}.e1-course-main{padding:20px}.e1-course-title{display:flex;gap:13px;align-items:center}.e1-code{padding:8px 10px;background:#edf3ff;color:var(--sims-primary);border-radius:9px;font-size:12px;font-weight:800}.e1-course-title h2{font-size:16px;margin:0 0 3px;color:#172033}.e1-course-title p{margin:0;color:var(--ds-text-muted);font-size:12px}.e1-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-top:18px}.e1-meta-grid div{display:grid;gap:3px}.e1-meta-grid span,.e1-prerequisite span{font-size:var(--sims-font-size-secondary);text-transform:uppercase;letter-spacing:.04em;color:#8995a8;font-weight:700}.e1-meta-grid strong,.e1-prerequisite strong{font-size:13px;color:#354158}.e1-capacity,.e1-credit-bar{height:6px;background:#e9edf5;border-radius:99px;overflow:hidden;margin-top:15px}.e1-capacity span,.e1-credit-bar span{display:block;height:100%;background:var(--sims-primary);border-radius:inherit}.e1-prerequisite{display:flex;justify-content:space-between;margin-top:13px;padding-top:12px;border-top:1px dashed #e1e6ef}.e1-reasons{margin:12px 0 0;padding:10px 12px 10px 29px;background:#fff7ed;border-radius:9px;color:#b45309;font-size:12px}.e1-action{border-left:1px solid #edf0f5;padding:20px 16px;display:flex;flex-direction:column;justify-content:center;gap:12px;background:#fafbfe}.e1-status{font-size:var(--sims-font-size-secondary);font-weight:800;text-align:center;padding:6px 8px;border-radius:999px}.e1-status-open{background:#ecfdf5;color:#047857}.e1-status-blocked{background:#fff7ed;color:#b45309}.e1-status-registered{background:#edf3ff;color:var(--sims-primary)}.e1-btn{width:100%;height:38px;border-radius:9px;font-weight:700;border:1px solid transparent}.e1-btn-primary{background:var(--sims-primary);color:#fff}.e1-btn-cancel{background:#fff;color:#d14343;border-color:#f2b8b8}.e1-btn:disabled{opacity:.45;cursor:not-allowed}.e1-slip{position:sticky;top:88px;background:#fff;border:1px solid #e3e8f1;border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(24,39,75,.06)}.e1-slip-header h2{font-size:18px;margin:5px 0 18px;color:#172033}.e1-credit-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.e1-credit-summary div{padding:13px;background:#f5f7fb;border-radius:11px;display:grid;gap:3px}.e1-credit-summary strong{font-size:22px;color:var(--sims-primary)}.e1-credit-summary span{font-size:var(--sims-font-size-secondary);color:var(--ds-text-muted)}.e1-registered-list{display:grid;gap:10px;margin:18px 0}.e1-registered-item{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f5}.e1-registered-item div{display:grid;gap:3px}.e1-registered-item strong{font-size:13px;color:#1d293b}.e1-registered-item span{font-size:12px;color:var(--ds-text-muted)}.e1-registered-item b{white-space:nowrap;color:var(--sims-primary);font-size:12px}.e1-slip-total{border-top:1px solid #e3e8ef;padding-top:14px;display:grid;gap:4px}.e1-slip-total span{font-size:12px;color:var(--ds-text-muted)}.e1-slip-total strong{font-size:14px;color:#172033}.e1-empty{padding:40px;text-align:center;background:#fff;border:1px dashed #d7dee9;border-radius:14px;color:var(--ds-text-muted)}.e1-empty-small{font-size:13px;color:var(--ds-text-muted);text-align:center;padding:12px 0}
+.e1-period{display:flex;justify-content:space-between;margin-bottom:14px;padding:12px 16px;border-radius:12px;background:#ecfdf5;color:#047857}.e1-period-paused{background:#fff7ed;color:#b45309}.e1-period-closed{background:#f1f5f9;color:#475569}
+.e1-upcoming{margin-top:18px;border-top:1px solid #e3e8ef;padding-top:14px}.e1-upcoming h3{font-size:14px;margin:0 0 10px}.e1-upcoming p{font-size:12px;color:var(--ds-text-muted)}.e1-upcoming a{display:grid;gap:3px;padding:9px 0;border-bottom:1px solid #edf0f5;text-decoration:none;color:#172033;font-size:12px}.e1-upcoming a span{color:var(--ds-text-muted);font-size:var(--sims-font-size-secondary)}
+.e1-course-card{min-height:148px}.e1-course-main{padding:14px 18px}.e1-meta-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}.e1-meta-grid strong{line-height:1.3}.e1-capacity{margin-top:10px}.e1-prerequisite{justify-content:flex-start;gap:10px;margin-top:8px;padding-top:7px}.e1-action{padding:12px;gap:8px}.e1-action .e1-reasons{margin:0;padding:8px 8px 8px 22px;max-height:76px;overflow:auto;text-align:left}.e1-action .e1-reasons li{font-size:var(--sims-font-size-secondary)}
+@@media(max-width:900px){.e1-meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:480px){.e1-meta-grid{grid-template-columns:minmax(0,1fr)}}
+</style>

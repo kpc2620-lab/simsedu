@@ -1,0 +1,35 @@
+﻿@model MANAGERMENT_STUDENT_SIMS.Services.ReportService.DashboardData
+@using MANAGERMENT_STUDENT_SIMS.Areas.Admin.Controllers
+@using MANAGERMENT_STUDENT_SIMS.Models
+@{
+    ViewData["Title"] = "Admin Dashboard Overview";
+    ViewData["Subtitle"] = "Training management system";
+}
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+<section class="dashboard-welcome"><div><span>SYSTEM OVERVIEW</span><h1>Welcome back, @Model.DisplayName!</h1></div><a asp-area="Admin" asp-controller="Reports" asp-action="Index">View reports →</a></section>
+<section class="dashboard-stats" aria-label="Overview statistics">
+    <article><i class="dashboard-stat-icon"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></i><div><small>TOTAL STUDENTS</small><strong>@Model.StudentCount.ToString("N0")</strong><span>Records in the system</span></div></article>
+    <article><i class="dashboard-stat-icon mint"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></i><div><small>OPEN CLASS SECTIONS</small><strong>@Model.OpenSections.ToString("N0")</strong><span>Accepting registrations</span></div></article>
+    <article><i class="dashboard-stat-icon amber"><svg class="sims-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i><div><small>FILL RATE</small><strong>@Model.FillRate.ToString("0.#")%</strong><span>Of total capacity of open classes</span></div></article>
+    <article><i class="dashboard-stat-icon rose">!</i><div><small>ACADEMIC WARNING</small><strong>@Model.AcademicWarnings.ToString("N0")</strong><span>By profile status</span></div></article>
+</section>
+<div class="dashboard-grid">
+    <section class="dashboard-card dashboard-chart"><header><div><h2>Results Analysis by Faculty</h2><p>Average GPA by major/faculty · 4-point scale</p></div><a asp-area="Admin" asp-controller="Reports" asp-action="Index">View report</a></header>
+        @if (Model.Majors.Count == 0) { <p class="dashboard-empty">No student data yet.</p> }
+        @foreach (var major in Model.Majors) { <div class="dashboard-chart-row"><div><strong>@major.Name</strong><small>@major.StudentCount students · GPA @major.AverageCpa.ToString("0.00")</small></div><div class="dashboard-track"><i style="width:@major.BarPercent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></i></div></div> }
+    </section>
+    <aside class="dashboard-card dashboard-events"><header><div><h2>Events and deadlines</h2><p>School-wide registration period</p></div></header>
+        @if (Model.Periods.Count == 0) { <p class="dashboard-empty">No registration period yet.</p> }
+        @foreach (var period in Model.Periods) { <article><strong>@period.SemesterName</strong><span class="dashboard-event-status">@(period.Status == RegistrationPeriodStatus.Open ? "Open" : period.Status == RegistrationPeriodStatus.Paused ? "Paused" : "Close")</span><small>Start: @period.StartAt.ToString("dd/MM/yyyy HH:mm")</small><small>End deadline: @period.EndAt.ToString("dd/MM/yyyy HH:mm")</small></article> }
+    </aside>
+</div>
+<div class="dashboard-grid dashboard-bottom-grid">
+    <section class="dashboard-card dashboard-recent"><header><div><h2>Registration log</h2><p>Data from Enrollment and AuditLog · Newest first</p></div><a asp-area="Admin" asp-controller="Registrations" asp-action="Index">View all</a></header>
+        <div class="dashboard-table-wrap"><table><thead><tr><th>STUDENT</th><th>CLASS SECTION</th><th>CREDITS</th><th>TIME</th><th>ACTOR</th><th>STATUS</th></tr></thead><tbody>
+            @foreach (var item in Model.RecentRegistrations) { <tr><td><strong>@item.StudentName</strong><small>@item.StudentCode</small></td><td><strong>@item.SectionCode</strong><small>@item.CourseName</small></td><td>@item.Credits</td><td>@item.Timestamp.ToString("dd/MM/yyyy HH:mm")</td><td>@item.Actor</td><td><span class="dashboard-status @(item.Status == "Cancelled" ? "is-cancelled" : "")">@item.Status</span></td></tr> }
+            @if (Model.RecentRegistrations.Count == 0) { <tr><td colspan="6" class="dashboard-empty">No registrations recorded yet.</td></tr> }
+        </tbody></table></div>
+    </section>
+    
+</div>
+
