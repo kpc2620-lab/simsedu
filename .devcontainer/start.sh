@@ -18,9 +18,12 @@ for _ in $(seq 1 90); do
 done
 sleep 5   # SQL Server accepts connections a little before it is ready for logins
 
-pkill -f "MANAGERMENT STUDENT-SIMS.dll" >/dev/null 2>&1 || true
-cd "MANAGERMENT STUDENT-SIMS"
-nohup dotnet run --no-launch-profile --urls http://0.0.0.0:7100 > /tmp/sims.log 2>&1 &
+if curl -fs -o /dev/null http://127.0.0.1:7100/Account/Login; then
+  echo "SIMS is already running."
+else
+  cd "MANAGERMENT STUDENT-SIMS"
+  nohup dotnet run --no-launch-profile --urls http://0.0.0.0:7100 > /tmp/sims.log 2>&1 &
+fi
 
 echo "Starting SIMS..."
 for _ in $(seq 1 120); do
